@@ -53,6 +53,7 @@ class OutBoxTask:
         email = payload.get("email")
         amount = payload.get("amount")
         currency = payload.get("currency")
+        reference = payload.get("reference")
         transaction_id = payload.get("transaction_id")
         authorization_code = payload.get("authorization_code")
 
@@ -70,6 +71,7 @@ class OutBoxTask:
                     authorization_code,
                     transaction_id,
                     out_box_id,
+                    reference,
                 )
                 self._circuit.record_success_sync()
             except Exception as exc:  # noqa: BLE001
@@ -80,8 +82,7 @@ class OutBoxTask:
 
                 sentry_sdk.capture_exception(exc)
                 sentry_logger.error(
-                    "Error occured while charging authorization from outbox "
-                    "poller",
+                    "Error occured while charging authorization from outbox poller",
                     extra={"task_id": self.task_id, "transaction_id": transaction_id},
                 )
             finally:
@@ -102,10 +103,11 @@ class OutBoxTask:
 
         amount = payload.get("amount")
         currency = payload.get("currency")
-        reference = payload.get("reference")
+        transaction_reference = payload.get("transaction_reference")
         refund_id = payload.get("refund_id")
         customer_note = payload.get("customer_note")
         merchant_note = payload.get("merchant_note")
+        reference = payload.get("reference")
 
         resource_token = str(uuid4())
         resource = self._redis_repo.access_resource_sync(
@@ -118,10 +120,11 @@ class OutBoxTask:
                     amount,
                     currency,
                     refund_id,
-                    reference,
+                    transaction_reference,
                     customer_note,
                     merchant_note,
                     out_box_id,
+                    reference,
                 )
                 self._circuit.record_success_sync()
             except Exception as exc:  # noqa: BLE001

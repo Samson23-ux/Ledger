@@ -2,10 +2,11 @@ from datetime import UTC, datetime
 
 import sentry_sdk
 import sentry_sdk.logger as sentry_logger
+from paystack.exceptions import ApiException
 from sqlalchemy.orm import Session
 
-from app.api.repo.outbox import OutBoxRepository
 from app.api.models.enum import RefundStatus, SourceEnum, TransactionStatus
+from app.api.repo.outbox import OutBoxRepository
 from app.api.repo.refund_state import RefundStateRepository
 from app.api.repo.refunds import RefundRepository
 from app.api.repo.transaction_state import TransactionStateRepository
@@ -53,6 +54,7 @@ class TaskTransaction:
         authorization_code: str,
         transaction_id: str,
         out_box_id: str,
+        reference: str,
     ):
         try:
             transaction = self._transaction_service._get_transaction_sync(
@@ -60,12 +62,11 @@ class TaskTransaction:
             )
 
             if transaction:
-                res = self._gateway.charge_authorization(
-                    email, amount, currency, authorization_code
+                self._gateway.charge_authorization(
+                    email, amount, currency, authorization_code, reference
                 )
 
-                transaction.status = "initiated"
-                transaction.paystack_reference = res["data"]["reference"]
+                transaction.status = TransactionStatus.INITIATED
                 transaction.updated_at = datetime.now(UTC)
 
                 state_create: TransactionStateCreate = TransactionStateCreate(
@@ -81,6 +82,9 @@ class TaskTransaction:
                 sentry_logger.info(
                     "Transaction charged successfully", extra={"task_id": self.task_id}
                 )
+        except ApiException as exc:
+            if exc.status == 409:
+                self._out_box_service.mark_processed_sync(out_box_id)
         except Exception as exc:
             sentry_sdk.capture_exception(exc)
             sentry_logger.error(
@@ -113,17 +117,23 @@ class TaskRefund:
         amount: str,
         currency: str,
         refund_id: str,
-        reference: str,
+        transaction_reference: str,
         customer_note: str,
         merchant_note: str,
         out_box_id: str,
+        reference: str,
     ):
         try:
             refund = self._refund_service._get_refund_sync(id=refund_id)
 
             if refund:
                 res = self._gateway.request_refund(
-                    reference, amount, currency, customer_note, merchant_note
+                    transaction_reference,
+                    amount,
+                    currency,
+                    customer_note,
+                    merchant_note,
+                    reference,
                 )
 
                 refund.status = RefundStatus.INITIATED
@@ -144,6 +154,9 @@ class TaskRefund:
                     "Refund requested charged successfully",
                     extra={"task_id": self.task_id},
                 )
+        except ApiException as exc:
+            if exc.status == 409:
+                self._out_box_service.mark_processed_sync(out_box_id)
         except Exception as exc:
             sentry_sdk.capture_exception(exc)
             sentry_logger.error(

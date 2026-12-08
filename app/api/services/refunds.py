@@ -1,4 +1,4 @@
-from uuid import UUID, uuid7
+from uuid import UUID, uuid4, uuid7
 
 import sentry_sdk
 import sentry_sdk.logger as sentry_logger
@@ -97,11 +97,12 @@ class RefundService:
     async def _get_outbox_payload(
         self,
         out_box_id: UUID,
-        reference: str,
+        transaction_reference: str,
         refund_id: UUID,
         customer_note: str,
         merchant_note: str,
         amount: str,
+        reference: str
     ) -> OutBoxCreate:
         return OutBoxCreate(
             id=out_box_id,
@@ -109,10 +110,11 @@ class RefundService:
             payload={
                 "amount": str(amount),
                 "currency": "NGN",
-                "reference": reference,
+                "transaction_reference": transaction_reference,
                 "refund_id": str(refund_id),
                 "customer_note": customer_note,
                 "merchant_note": merchant_note,
+                "reference": reference,
             },
         )
 
@@ -186,7 +188,9 @@ class RefundService:
                 await self._uow.flush()
                 await self._state_service._create_refund_state(refund_state)
 
+                reference: UUID = uuid4()
                 out_box_id: UUID = uuid7()
+
                 outbox_create = await self._get_outbox_payload(
                     out_box_id,
                     transaction.reference,
@@ -194,9 +198,9 @@ class RefundService:
                     customer_note,
                     refund_create.merchant_note,
                     transaction.amount,
+                    str(reference),
                 )
                 await self._out_box_service._create_out_box(outbox_create)
-
 
             await self._uow.commit()
 
@@ -212,10 +216,11 @@ class RefundService:
                         "amount": str(transaction.amount),
                         "currency": transaction.currency,
                         "refund_id": str(refund_create.id),
-                        "reference": transaction.paystack_reference,
+                        "transaction_reference": transaction.reference,
                         "message_id": str(uuid7()),
                         "customer_note": customer_note,
                         "merchant_note": refund_create.merchant_note,
+                        "reference": str(reference),
                     },
                 )
 

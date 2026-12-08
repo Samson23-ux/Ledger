@@ -27,6 +27,7 @@ def charge_authorization(
     message_id: str,
     transaction_id: str,
     authorization_code: str,
+    reference: str,
 ):
     task_id = self.request.id
     redis_repo = get_redis_repo()
@@ -58,7 +59,13 @@ def charge_authorization(
 
         if resource and not idempotency_key:
             task_transaction.charge_authorization(
-                email, amount, currency, authorization_code, transaction_id, out_box_id
+                email,
+                amount,
+                currency,
+                authorization_code,
+                transaction_id,
+                out_box_id,
+                reference,
             )
             session.commit()
             circuit.record_success_sync()

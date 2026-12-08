@@ -28,9 +28,9 @@ class TransactionRepository(BaseRepository[TransactionBase, PaymentTransaction])
             filter_conditions.append(
                 self.model.wallet_credited.is_(filters["wallet_credited"])
             )
-        if "paystack_reference" in filters:
+        if "idempotency_key" in filters:
             filter_conditions.append(
-                self.model.paystack_reference == filters["paystack_reference"]
+                self.model.idempotency_key == filters["idempotency_key"]
             )
         if "reference" in filters:
             filter_conditions.append(self.model.reference == filters["reference"])

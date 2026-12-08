@@ -1,5 +1,5 @@
 from datetime import UTC, date, datetime, timedelta
-from uuid import UUID, uuid7
+from uuid import UUID, uuid4, uuid7
 
 import sentry_sdk
 import sentry_sdk.logger as sentry_logger
@@ -120,6 +120,7 @@ class WalletService:
         amount: str,
         code: str,
         transaction_id: UUID,
+        reference: UUID,
     ) -> OutBoxCreate:
         return OutBoxCreate(
             id=out_box_id,
@@ -130,6 +131,7 @@ class WalletService:
                 "currency": "NGN",
                 "authorization_code": code,
                 "transaction_id": str(transaction_id),
+                "reference": str(reference),
             },
         )
 
@@ -190,8 +192,7 @@ class WalletService:
             if not is_owner:
                 await self._uow.commit()
                 sentry_logger.info(
-                    "Duplicate wallet fund request resolved to existing "
-                    "transaction",
+                    "Duplicate wallet fund request resolved to existing transaction",
                     extra={"user_id": user_id},
                 )
                 # the checkout url is only still usable while the owner's
@@ -231,6 +232,8 @@ class WalletService:
                     if auth_code.reusable and today < expires_at:
                         initialize = False
 
+            reference: UUID = uuid4()
+
             if initialize:
                 # initialize transaction and collect card details
 
@@ -245,32 +248,36 @@ class WalletService:
                     amount=str(fund_wallet.amount),
                     currency="NGN",
                     channel=fund_wallet.channel,
+                    reference=str(reference)
                 )
 
-                transaction.paystack_reference = initialization["data"]["reference"]
+                transaction.reference = reference
                 transaction.authorization_url = initialization["data"][
                     "authorization_url"
                 ]
 
                 await self._redis_repo.set_key(
-                    _fund_callback_key(transaction.paystack_reference, user_id),
+                    _fund_callback_key(reference, user_id),
                     str(user_id),
                     FUND_CALLBACK_TTL,
                 )
 
                 await self._transaction_service._update_transaction(transaction)
             else:
+                out_box_id: UUID = uuid7()
+
+                transaction.reference = reference
                 transaction.authorization_code = auth_code.code
+
                 await self._transaction_service._update_transaction(transaction)
 
-                out_box_id: UUID = uuid7()
                 out_box_create = await self._get_outbox_payload(
                     out_box_id,
                     user_email,
                     fund_wallet.amount,
                     auth_code.code,
-
                     transaction.id,
+                    reference,
                 )
 
                 await self._out_box_service._create_out_box(out_box_create)
@@ -294,6 +301,7 @@ class WalletService:
                         "message_id": str(uuid7()),
                         "transaction_id": str(transaction.id),
                         "authorization_code": auth_code.code,
+                        "reference": str(reference),
                     },
                 )
 

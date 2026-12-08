@@ -23,10 +23,11 @@ def request_refund(
     amount: str,
     currency: str,
     refund_id: str,
-    reference: str,
+    transaction_reference: str,
     message_id: str,
     customer_note: str,
     merchant_note: str,
+    reference: str
 ):
     task_id = self.request.id
     redis_repo = get_redis_repo()
@@ -60,10 +61,11 @@ def request_refund(
                 amount,
                 currency,
                 refund_id,
-                reference,
+                transaction_reference,
                 customer_note,
                 merchant_note,
                 out_box_id,
+                reference,
             )
             session.commit()
             circuit.record_success_sync()

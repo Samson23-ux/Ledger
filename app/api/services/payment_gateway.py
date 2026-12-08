@@ -56,7 +56,12 @@ class PaymentGateway:
 class Transaction(PaymentGateway):
     @handle_paystack_errors
     def initialize_transaction(
-        self, email: str, amount: Decimal | str, currency: str, channel: str
+        self,
+        email: str,
+        amount: Decimal | str,
+        currency: str,
+        channel: str,
+        reference: str,
     ):
         self.set_api_key()
 
@@ -65,12 +70,18 @@ class Transaction(PaymentGateway):
             amount=to_subunit(amount),
             currency=currency,
             channels=[channel],
+            reference=reference,
         )
         return res.to_dict()
 
     @handle_paystack_errors
     def charge_authorization(
-        self, email: str, amount: Decimal | str, currency: str, authorization_code: str
+        self,
+        email: str,
+        amount: Decimal | str,
+        currency: str,
+        authorization_code: str,
+        reference: str,
     ):
         self.set_api_key()
 
@@ -79,6 +90,7 @@ class Transaction(PaymentGateway):
             amount=to_subunit(amount),
             currency=currency,
             authorization_code=authorization_code,
+            reference=reference,
         )
         return res.to_dict()
 
@@ -123,20 +135,22 @@ class Refund(PaymentGateway):
     @handle_paystack_errors
     def request_refund(
         self,
-        reference: str,
+        transaction_reference: str,
         amount: Decimal | str,
         currency: str,
         customer_note: str,
         merchant_note: str,
+        reference: str,
     ):
         self.set_api_key()
 
         res = paystack.Refund.create(
-            transaction=reference,
+            transaction=transaction_reference,
             amount=to_subunit(amount),
             currency=currency,
             customer_note=customer_note,
             merchant_note=merchant_note,
+            reference=reference,
         )
         return res.to_dict()
 
