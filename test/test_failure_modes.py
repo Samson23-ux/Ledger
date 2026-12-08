@@ -1,7 +1,7 @@
 import asyncio
 from decimal import Decimal
 from unittest.mock import patch
-from uuid import uuid4, uuid7
+from uuid import UUID, uuid4, uuid7
 
 import httpx
 import pytest
@@ -377,42 +377,25 @@ class TestBankTransferRejectedDoesNotCreditWallet:
         engine.dispose()
 
 
-class TestOutboxChargeConflictIsNotRetried:
-    """A worker can crash after Paystack accepted a charge but before it
-    marked the outbox row processed. The poller then retries the charge
-    with the same reference, Paystack answers 409 (duplicate reference),
-    and that must close the outbox row instead of retrying it forever -
-    without pretending the charge succeeded or counting it as an outage."""
+class TestOutboxChargeRetry:
+    """A worker can crash after sending a charge to Paystack but before it
+    marked the outbox row processed, so the poller retries the charge with
+    the same reference. A 409 (Paystack already has that reference) must
+    close the row without recharging or counting as an outage; a real
+    Paystack outage must leave the row pending and count against the
+    circuit breaker."""
 
     @staticmethod
-    def _run_poller(session_factory) -> None:
-        # the task opens its own DB session via get_db_session(); point it
-        # at the test database so it sees (and commits) the seeded rows
-        def test_db_session():
-            with session_factory() as session:
-                yield session
-
-        with patch("app.worker.tasks.outbox.get_db_session", test_db_session):
-            result = outbox_task.apply()
-
-        assert result.successful(), result.traceback
-
-    @pytest.mark.asyncio
-    async def test_conflict_marks_outbox_processed_and_is_not_charged_again(
-        self, async_engine: AsyncEngine, test_redis_client
-    ):
-        engine = _sync_test_engine()
-        Session = sync_sessionmaker(bind=engine)
-
-        # seed what a crash leaves behind: transaction and outbox row both
-        # still pending, sharing the reference we already sent to Paystack
-        with Session() as session:
+    def _seed_crashed_charge(session_factory) -> tuple[str, UUID, UUID]:
+        """What a crash leaves behind: transaction and outbox row both still
+        pending, sharing the reference already sent to Paystack."""
+        with session_factory() as session:
             user = User(
                 id=uuid7(),
                 type="email",
                 first_name="test",
                 last_name="user",
-                email=f"outbox-conflict-{uuid4()}@example.com",
+                email=f"outbox-retry-{uuid4()}@example.com",
                 hashed_password="unused",
                 is_active=True,
                 is_verified=True,
@@ -455,7 +438,36 @@ class TestOutboxChargeConflictIsNotRetried:
             session.add(outbox)
             session.commit()
 
-            transaction_id, outbox_id = transaction.id, outbox.id
+            return reference, transaction.id, outbox.id
+
+    @staticmethod
+    def _run_poller(session_factory) -> None:
+        # the task opens its own DB session via get_db_session(); point it
+        # at the test database so it sees (and commits) the seeded rows
+        def test_db_session():
+            with session_factory() as session:
+                yield session
+
+        with patch("app.worker.tasks.outbox.get_db_session", test_db_session):
+            result = outbox_task.apply()
+
+        assert result.successful(), result.traceback
+
+    @staticmethod
+    def _calls_for(charge_mock, reference: str) -> list:
+        # other real-commit tests can leave pending rows behind for the
+        # poller, so only count the calls made for this test's reference
+        return [
+            c for c in charge_mock.call_args_list if c.kwargs["reference"] == reference
+        ]
+
+    @pytest.mark.asyncio
+    async def test_conflict_marks_outbox_processed_and_is_not_charged_again(
+        self, async_engine: AsyncEngine, test_redis_client
+    ):
+        engine = _sync_test_engine()
+        Session = sync_sessionmaker(bind=engine)
+        reference, transaction_id, outbox_id = self._seed_crashed_charge(Session)
 
         # patch the SDK the gateway wrapper calls, so the worker's own
         # gateway (and its error-handling decorator) still runs for real
@@ -467,12 +479,7 @@ class TestOutboxChargeConflictIsNotRetried:
 
             self._run_poller(Session)
 
-            # other real-commit tests can leave pending rows behind, so only
-            # count the calls made for this test's reference
-            our_calls = [
-                c for c in charge.call_args_list if c.kwargs["reference"] == reference
-            ]
-            assert len(our_calls) == 1  # the retry reused the seeded reference
+            assert len(self._calls_for(charge, reference)) == 1
 
             with Session() as session:
                 outbox = session.get(OutBox, outbox_id)
@@ -492,8 +499,42 @@ class TestOutboxChargeConflictIsNotRetried:
             charge.reset_mock()
             self._run_poller(Session)
 
-            assert not [
-                c for c in charge.call_args_list if c.kwargs["reference"] == reference
-            ]
+            assert not self._calls_for(charge, reference)
+
+        engine.dispose()
+
+    @pytest.mark.asyncio
+    async def test_outage_leaves_outbox_pending_and_counts_as_failure(
+        self, async_engine: AsyncEngine, test_redis_client
+    ):
+        engine = _sync_test_engine()
+        Session = sync_sessionmaker(bind=engine)
+        reference, transaction_id, outbox_id = self._seed_crashed_charge(Session)
+
+        with patch("app.api.services.payment_gateway.paystack") as paystack_mock:
+            charge = paystack_mock.Transaction.charge_authorization
+            # ServiceException subclasses ApiException - it must not be
+            # mistaken for the 409 "already processed" case
+            charge.side_effect = PaystackException.ServiceException(
+                status=503, reason="Service Unavailable"
+            )
+
+            self._run_poller(Session)
+
+            assert len(self._calls_for(charge, reference)) == 1
+
+        with Session() as session:
+            outbox = session.get(OutBox, outbox_id)
+            transaction = session.get(PaymentTransaction, transaction_id)
+
+            # still pending, so the next poll retries it with the same reference
+            assert outbox.status == OutBoxEnum.PENDING
+            assert outbox.processed_at is None
+            assert transaction.status == TransactionStatus.PENDING
+
+        assert await test_redis_client.get(f"charge:{transaction_id}") is None
+        circuit = await test_redis_client.hgetall("paystack:circuit")
+        assert circuit["failures"] == "1"
+        assert circuit["state"] == "closed"
 
         engine.dispose()
