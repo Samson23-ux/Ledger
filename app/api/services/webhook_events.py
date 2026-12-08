@@ -1,18 +1,18 @@
-import sentry_sdk
+from datetime import UTC, datetime
 from uuid import uuid7
-from datetime import datetime, timezone
+
+import sentry_sdk
 import sentry_sdk.logger as sentry_logger
 
-
-from app.core.security import Security
-from app.core.exceptions import ServerError
-from app.api.schemas.outbox import OutBoxCreate
-from app.api.repo.outbox import OutBoxRepository
 from app.api.models.webhook_events import WebhookEvent
-from app.api.services.outbox import OutBoxService
+from app.api.repo.outbox import OutBoxRepository
 from app.api.repo.uow import UnitOfWorkRepository
-from app.api.schemas.webhook_events import WebhookEventCreate
 from app.api.repo.webhook_events import WebhookEventRepository
+from app.api.schemas.outbox import OutBoxCreate
+from app.api.schemas.webhook_events import WebhookEventCreate
+from app.api.services.outbox import OutBoxService
+from app.core.exceptions import ServerError
+from app.core.security import Security
 from app.worker.tasks.webhook_events import process_webhook_events
 
 
@@ -25,7 +25,7 @@ class WebhookEventService:
 
     def mark_processed_sync(self, webhook_event: WebhookEvent):
         webhook_event.processed = True
-        webhook_event.processed_at = datetime.now(timezone.utc)
+        webhook_event.processed_at = datetime.now(UTC)
         self._webhook_repo.sync_add(model=webhook_event)
 
     async def _setup_uow(self, uow: UnitOfWorkRepository):
@@ -45,7 +45,7 @@ class WebhookEventService:
         )
 
     async def _get_webhook_payload(
-        self, event: str, payload: dict, user_email: str = None
+        self, event: str, payload: dict
     ) -> tuple[WebhookEventCreate, dict]:
         webhook_create, task_payload = None, None
 
@@ -139,9 +139,7 @@ class WebhookEventService:
                 )
 
                 out_box_id = uuid7()
-                outbox_create = await self._get_outbox_payload(
-                    out_box_id, task_payload
-                )
+                outbox_create = await self._get_outbox_payload(out_box_id, task_payload)
 
                 webhook_event = await self._webhook_repo.create_webhook_event(
                     webhook_create
