@@ -1,48 +1,47 @@
 from typing import Annotated
-from redis.asyncio import Redis
-from fastapi import Depends, Request
+
 import sentry_sdk.logger as sentry_logger
+from fastapi import Depends, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
 from app.api.models.user import User
-from app.core.security import Security
-from app.core.config import get_settings
-from app.limiter import _limiter_handler
-from app.core.config import get_settings
-from app.api.repo.otp import OtpRepository
-from app.api.services.otp import OtpService
-from app.database.session import get_session
-from app.api.repo.user import UserRepository
-from app.api.services.auth import AuthService
-from app.api.services.user import UserService
-from app.api.repo.email import EmailRepository
-from app.api.repo.redis import RedisRepository
-from app.api.services.email import EmailService
-from app.api.repo.outbox import OutBoxRepository
-from app.api.services.outbox import OutBoxService
-from app.api.repo.uow import UnitOfWorkRepository
-
-from app.api.repo.wallets import WalletRepository
-from app.api.repo.refunds import RefundRepository
-from app.api.services.refunds import RefundService
-from app.api.services.wallets import WalletService
-from app.api.services.thread_pool import ThreadPool
-from app.core.exceptions import AuthenticationError
-from app.api.repo.refund_state import RefundStateRepository
-from app.api.repo.transactions import TransactionRepository
-from app.api.services.circuit_breaker import CircuitBreaker
-from app.api.services.transactions import TransactionService
-from app.api.services.refund_state import RefundStateService
-from app.api.repo.webhook_events import WebhookEventRepository
-from app.api.repo.wallet_credits import WalletCreditRepository
-from app.api.services.wallet_credits import WalletCreditService
 from app.api.repo.authorization_codes import AuthCodeRepository
-from app.api.services.webhook_events import WebhookEventService
-from app.api.services.authorization_codes import AuthCodeService
-from app.api.services.payment_gateway import Transaction, Refund
+from app.api.repo.email import EmailRepository
+from app.api.repo.otp import OtpRepository
+from app.api.repo.outbox import OutBoxRepository
+from app.api.repo.redis import RedisRepository
+from app.api.repo.refund_state import RefundStateRepository
+from app.api.repo.refunds import RefundRepository
 from app.api.repo.transaction_state import TransactionStateRepository
+from app.api.repo.transactions import TransactionRepository
+from app.api.repo.uow import UnitOfWorkRepository
+from app.api.repo.user import UserRepository
+from app.api.repo.wallet_credits import WalletCreditRepository
+from app.api.repo.wallets import WalletRepository
+from app.api.repo.webhook_events import WebhookEventRepository
+from app.api.services.auth import AuthService
+from app.api.services.authorization_codes import AuthCodeService
+from app.api.services.circuit_breaker import CircuitBreaker
+from app.api.services.email import EmailService
+from app.api.services.otp import OtpService
+from app.api.services.outbox import OutBoxService
+from app.api.services.payment_gateway import Refund, Transaction
+from app.api.services.refund_state import RefundStateService
+from app.api.services.refunds import RefundService
+from app.api.services.thread_pool import ThreadPool
 from app.api.services.transaction_state import TransactionStateService
+from app.api.services.transactions import TransactionService
+from app.api.services.user import UserService
+from app.api.services.wallet_credits import WalletCreditService
+from app.api.services.wallets import WalletService
+from app.api.services.webhook_events import WebhookEventService
+from app.core.config import get_settings
+from app.core.exceptions import AuthenticationError
+from app.core.security import Security
+from app.database.session import get_session
+from app.limiter import _limiter_handler
 
 SETTINGS = get_settings()
 

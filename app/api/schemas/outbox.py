@@ -1,8 +1,7 @@
-from uuid import UUID
-from typing import Optional
 from datetime import datetime
-from pydantic import BaseModel, ConfigDict
+from uuid import UUID
 
+from pydantic import BaseModel, ConfigDict
 
 from app.api.models.enum import OutBoxEnum
 
@@ -26,5 +25,5 @@ class OutBoxInDB(OutBoxBase):
 
 
 class OutBoxUpdate(BaseModel):
-    status: Optional[OutBoxEnum] = None
-    processed_at: Optional[datetime] = None
+    status: OutBoxEnum | None = None
+    processed_at: datetime | None = None

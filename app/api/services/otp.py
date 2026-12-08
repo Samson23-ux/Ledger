@@ -2,8 +2,8 @@ import sentry_sdk
 import sentry_sdk.logger as sentry_logger
 
 from app.api.models.otp import Otp
-from app.api.schemas.auth import OtpInDB
 from app.api.repo.otp import OtpRepository
+from app.api.schemas.auth import OtpInDB
 from app.core.exceptions import ServerError
 
 

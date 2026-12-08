@@ -1,11 +1,11 @@
-from datetime import datetime
-from pydantic import BaseModel
-from sqlalchemy import Sequence
-from sqlalchemy.orm import Session
 from abc import ABC, abstractmethod
+from datetime import datetime
+from typing import Any, Generic, TypeVar
+
+from pydantic import BaseModel
+from sqlalchemy import Sequence, asc, desc, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
-from typing import TypeVar, Generic, Any, Optional
-from sqlalchemy import select, Sequence, desc, asc, update
+from sqlalchemy.orm import Session
 
 from app.api.models.base import Base
 from app.core.security import Security
@@ -41,7 +41,7 @@ class BaseRepository(ABC, Generic[Entity, SqlalchemyModel]):
         self._sync_session = session
 
     def add(
-        self, entity: Optional[Entity] = None, model: Optional[SqlalchemyModel] = None
+        self, entity: Entity | None = None, model: SqlalchemyModel | None = None
     ) -> SqlalchemyModel:
         if not model:
             model: SqlalchemyModel = self._entity_to_model(entity)
@@ -167,7 +167,7 @@ class BaseRepository(ABC, Generic[Entity, SqlalchemyModel]):
         return res.scalar()
 
     def sync_add(
-        self, entity: Optional[Entity] = None, model: Optional[SqlalchemyModel] = None
+        self, entity: Entity | None = None, model: SqlalchemyModel | None = None
     ) -> SqlalchemyModel:
         if not model:
             model: SqlalchemyModel = self._entity_to_model(entity)

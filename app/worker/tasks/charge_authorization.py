@@ -1,18 +1,18 @@
+from uuid import uuid4
+
 import psycopg2
 import sentry_sdk
-from uuid import uuid4
-from celery.exceptions import Reject
 import sentry_sdk.logger as sentry_logger
+from celery.exceptions import Reject
 from paystack import exceptions as PaystackException
 
-
-from app.core.config import get_settings
-from app.worker.celery_app import celery_app
-from app.core.exceptions import MaxRetriesError
-from app.worker.tasks.base import BaseTaskWithFailure
 from app.api.services.circuit_breaker import CircuitBreaker
-from app.worker.core import get_redis_repo, get_db_session
+from app.core.config import get_settings
+from app.core.exceptions import MaxRetriesError
+from app.worker.celery_app import celery_app
+from app.worker.core import get_db_session, get_redis_repo
 from app.worker.services.transactions import TaskTransaction
+from app.worker.tasks.base import BaseTaskWithFailure
 
 SETTINGS = get_settings()
 

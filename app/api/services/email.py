@@ -1,12 +1,13 @@
+from uuid import UUID
+
 import resend
 import sentry_sdk
-from uuid import UUID
 import sentry_sdk.logger as sentry_logger
 
 from app.api.models.email import Email
+from app.api.repo.email import EmailRepository
 from app.api.schemas.email import EmailInDB
 from app.core.exceptions import ServerError
-from app.api.repo.email import EmailRepository
 
 
 class EmailService:

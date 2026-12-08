@@ -1,8 +1,8 @@
 from typing import Any
 
 from app.api.models.user import User
-from app.api.schemas.user import UserBase
 from app.api.repo.base import BaseRepository
+from app.api.schemas.user import UserBase
 
 
 class UserRepository(BaseRepository[UserBase, User]):

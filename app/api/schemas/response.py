@@ -1,13 +1,14 @@
+from typing import Generic, TypeVar
+
 from pydantic import BaseModel
-from typing import TypeVar, Generic, Optional
 
 T = TypeVar("T", bound=BaseModel)
 
 
 class SuccessResponse(BaseModel, Generic[T]):
     status: str = "success"
-    message: Optional[str] = None
-    data: Optional[T | list[T]] = None
+    message: str | None = None
+    data: T | list[T] | None = None
 
 
 class AllSuccessResponse(SuccessResponse):

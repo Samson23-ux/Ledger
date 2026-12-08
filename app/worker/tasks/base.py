@@ -1,9 +1,9 @@
 import random
+from datetime import UTC, datetime
 from uuid import UUID
-from datetime import datetime, timezone
 
-from app.worker import celery_app
 from app.api.models.email import Email
+from app.worker import celery_app
 
 
 class BaseTaskWithFailure(celery_app.Task):
@@ -45,7 +45,7 @@ class BaseTaskWithFailure(celery_app.Task):
             email: Email = email_service.get_processed_email(email_id)
 
             email.status = "failed"
-            email.failed_at = datetime.now(timezone.utc)
+            email.failed_at = datetime.now(UTC)
             email_service.update_processed_email(email)
         finally:
             email_service._email_repo.close()

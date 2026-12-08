@@ -1,15 +1,16 @@
 import uuid
-from datetime import datetime, timezone
-from sqlalchemy.orm import Mapped, mapped_column
+from datetime import UTC, datetime
+
 from sqlalchemy import (
-    String,
-    Boolean,
-    text,
     UUID,
+    Boolean,
     DateTime,
-    PrimaryKeyConstraint,
     Enum,
+    PrimaryKeyConstraint,
+    String,
+    text,
 )
+from sqlalchemy.orm import Mapped, mapped_column
 
 from app.api.models.base import Base
 from app.api.models.enum import UserType
@@ -33,7 +34,7 @@ class User(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=False)
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
 
     __table_args__ = (

@@ -1,10 +1,9 @@
+from datetime import UTC, datetime
 from uuid import UUID
-from datetime import datetime, timezone
-
 
 from app.api.models.enum import OutBoxEnum
-from app.api.schemas.outbox import OutBoxCreate
 from app.api.repo.outbox import OutBoxRepository
+from app.api.schemas.outbox import OutBoxCreate
 
 
 class OutBoxService:
@@ -29,7 +28,7 @@ class OutBoxService:
                 {
                     "id": out_box_id,
                     "status": OutBoxEnum.COMPLETED,
-                    "processed_at": datetime.now(timezone.utc),
+                    "processed_at": datetime.now(UTC),
                 }
             ]
         )

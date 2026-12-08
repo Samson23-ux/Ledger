@@ -1,7 +1,7 @@
 import time
-from redis.asyncio import Redis
-from redis import Redis as SyncRedis
 
+from redis import Redis as SyncRedis
+from redis.asyncio import Redis
 
 LOCK_TTL = 8
 LOCK_TIMEOUT = 10

@@ -1,6 +1,7 @@
+from datetime import UTC, datetime, timedelta
 from enum import Enum
+
 from fastapi.responses import JSONResponse
-from datetime import datetime, timedelta, timezone
 
 from app.api.repo.redis import RedisRepository
 
@@ -41,7 +42,7 @@ class CircuitBreaker:
 
     def _retry_at(self):
         return (
-            datetime.now(timezone.utc) + timedelta(seconds=self.RECOVERY_TIMEOUT)
+            datetime.now(UTC) + timedelta(seconds=self.RECOVERY_TIMEOUT)
         ).isoformat()
 
     async def initialize(self):
@@ -87,7 +88,7 @@ class CircuitBreaker:
         if circuit["state"] == CircuitState.OPEN:
             retry_at = datetime.fromisoformat(circuit["retry_at"])
 
-            if datetime.now(timezone.utc) >= retry_at:
+            if datetime.now(UTC) >= retry_at:
                 circuit["half_open_requests"] += 1
                 circuit["state"] = CircuitState.HALFOPEN
 
@@ -148,7 +149,7 @@ class CircuitBreaker:
         if circuit["state"] == CircuitState.OPEN:
             retry_at = datetime.fromisoformat(circuit["retry_at"])
 
-            if datetime.now(timezone.utc) >= retry_at:
+            if datetime.now(UTC) >= retry_at:
                 circuit["half_open_requests"] += 1
                 circuit["state"] = CircuitState.HALFOPEN
 

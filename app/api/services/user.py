@@ -2,12 +2,12 @@ import sentry_sdk
 import sentry_sdk.logger as sentry_logger
 
 from app.api.models.user import User
-from app.core.config import get_settings
-from app.api.schemas.user import UserInDB
-from app.api.repo.user import UserRepository
 from app.api.repo.redis import RedisRepository
+from app.api.repo.user import UserRepository
+from app.api.schemas.user import UserInDB
+from app.core.config import get_settings
 from app.core.exceptions import ServerError, UserNotFoundError
-from app.serializers import _serialize_user, _deserialize_cached_user
+from app.serializers import _deserialize_cached_user, _serialize_user
 
 SETTINGS = get_settings()
 

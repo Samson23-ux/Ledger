@@ -1,20 +1,20 @@
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
+from unittest.mock import MagicMock, patch
+from uuid import uuid4, uuid7
+
 import httpx
 import pytest
 import pytest_asyncio
-from uuid import uuid7, uuid4
-from decimal import Decimal
-from sqlalchemy import select
 from redis.asyncio import Redis
-from unittest.mock import patch, MagicMock
-from datetime import datetime, timezone, timedelta
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.api.models.user import User
-from app.api.models.wallets import Wallet
-from app.api.models.enum import ChannelEnum
-from app.api.models.enum import TransactionStatus
-from app.api.models.wallet_credits import WalletCredit
+from app.api.models.enum import ChannelEnum, TransactionStatus
 from app.api.models.transactions import PaymentTransaction
+from app.api.models.user import User
+from app.api.models.wallet_credits import WalletCredit
+from app.api.models.wallets import Wallet
 
 
 def initialize_transaction_res():
@@ -117,7 +117,7 @@ async def pending_transaction(
 
 @pytest_asyncio.fixture
 async def open_circuit(async_client: httpx.AsyncClient, test_redis_client: Redis):
-    retry_at: str = (datetime.now(timezone.utc) + timedelta(minutes=5)).isoformat()
+    retry_at: str = (datetime.now(UTC) + timedelta(minutes=5)).isoformat()
 
     await test_redis_client.hset(
         "paystack:circuit",

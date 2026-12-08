@@ -1,8 +1,7 @@
 from fastapi import APIRouter
 
-
+from app.api.routers import auth, transactions, wallets, webhook_events
 from app.core.config import get_settings
-from app.api.routers import auth, wallets, transactions, webhook_events
 
 SETTINGS = get_settings()
 

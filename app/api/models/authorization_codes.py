@@ -1,18 +1,18 @@
 import enum
 import uuid
-from datetime import datetime, timezone
-from sqlalchemy.orm import Mapped, mapped_column
+from datetime import UTC, datetime
+
 from sqlalchemy import (
-    text,
     UUID,
+    Boolean,
     DateTime,
     Enum,
     ForeignKey,
     PrimaryKeyConstraint,
     Text,
-    Boolean
+    text,
 )
-
+from sqlalchemy.orm import Mapped, mapped_column
 
 from app.api.models.base import Base
 from app.api.models.enum import ChannelEnum
@@ -42,7 +42,7 @@ class AuthorizationCode(Base):
     country_code: Mapped[str] = mapped_column(Text)
     reusable: Mapped[bool] = mapped_column(Boolean)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
 
     __table_args__ = (PrimaryKeyConstraint(id, name="auth_codes_pk"),)

@@ -1,18 +1,18 @@
 import uuid
-from datetime import datetime, timezone
-from sqlalchemy.orm import Mapped, mapped_column
-from sqlalchemy.dialects.postgresql import JSONB
+from datetime import UTC, datetime
+
 from sqlalchemy import (
-    text,
     UUID,
+    BigInteger,
+    Boolean,
     DateTime,
     Index,
-    Text,
-    Boolean,
-    BigInteger,
     PrimaryKeyConstraint,
+    Text,
+    text,
 )
-
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column
 
 from app.api.models.base import Base
 
@@ -30,7 +30,7 @@ class WebhookEvent(Base):
     signature_verified: Mapped[bool] = mapped_column(Boolean)
     processed: Mapped[bool] = mapped_column(Boolean, default=False)
     received_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
     processed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), default=None

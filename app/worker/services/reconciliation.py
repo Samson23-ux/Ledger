@@ -1,35 +1,35 @@
-import sentry_sdk
+from datetime import UTC, datetime
 from uuid import uuid7
-from sqlalchemy.orm import Session
-from datetime import datetime, timezone
+
+import sentry_sdk
 import sentry_sdk.logger as sentry_logger
+from sqlalchemy.orm import Session
 
-
-from app.worker.core import http_client
-from app.core.config import get_settings
-from app.api.schemas.refunds import RefundInDB
-from app.worker.services.email import TaskEmail
+from app.api.repo.refund_state import RefundStateRepository
 from app.api.repo.refunds import RefundRepository
+from app.api.repo.transaction_state import TransactionStateRepository
+from app.api.repo.transactions import TransactionRepository
+from app.api.schemas.refunds import RefundInDB
+from app.api.schemas.transaction_state import TransactionStateCreate
+from app.api.schemas.transactions import TransactionInDB
+from app.api.services.payment_gateway import Refund, Transaction
+from app.api.services.refund_state import RefundStateCreate, RefundStateService
 from app.api.services.refunds import RefundService
 from app.api.services.thread_pool import ThreadPool
-from app.worker.services.webhooks import TaskWebhook
-from app.api.schemas.transactions import TransactionInDB
-from app.api.repo.transactions import TransactionRepository
-from app.api.repo.refund_state import RefundStateRepository
-from app.api.services.transactions import TransactionService
-from app.api.services.payment_gateway import Transaction, Refund
-from app.api.repo.transaction_state import TransactionStateRepository
 from app.api.services.transaction_state import TransactionStateService
-from app.api.services.refund_state import RefundStateService, RefundStateCreate
-from app.api.schemas.transaction_state import TransactionStateCreate
+from app.api.services.transactions import TransactionService
+from app.core.config import get_settings
 from app.email_texts import (
-    refund_failed_message,
-    refund_processed_message,
     failed_transaction_message,
+    refund_failed_message,
+    refund_needs_attention_message,
+    refund_processed_message,
     rejected_transaction_message,
     successful_transaction_message,
-    refund_needs_attention_message,
 )
+from app.worker.core import http_client
+from app.worker.services.email import TaskEmail
+from app.worker.services.webhooks import TaskWebhook
 
 SETTINGS = get_settings()
 
@@ -113,7 +113,7 @@ class ReconcileTransaction:
                     continue
                 else:
                     transaction.status = transaction_status
-                    transaction.updated_at = datetime.now(timezone.utc)
+                    transaction.updated_at = datetime.now(UTC)
                     transaction.gateway_response = payload_data.get("gateway_response")
                     transaction.authorization_code = payload_data.get(
                         "authorization", {}
@@ -215,7 +215,7 @@ class ReconcileRefund:
                     )
                 else:
                     refund.status = refund_status
-                    refund.updated_at = datetime.now(timezone.utc)
+                    refund.updated_at = datetime.now(UTC)
 
                     state_create: RefundStateCreate = RefundStateCreate(
                         refund_id=refund.id,

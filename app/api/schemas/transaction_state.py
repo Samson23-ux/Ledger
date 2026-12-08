@@ -1,10 +1,9 @@
-from uuid import UUID
 from datetime import datetime
+from uuid import UUID
+
 from pydantic import BaseModel, ConfigDict
 
-
-from app.api.models.enum import SourceEnum
-from app.api.models.enum import TransactionStatus
+from app.api.models.enum import SourceEnum, TransactionStatus
 
 
 class TransactionStateBase(BaseModel):

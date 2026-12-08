@@ -1,4 +1,5 @@
-from typing import Callable
+from collections.abc import Callable
+
 from starlette.concurrency import run_in_threadpool
 
 

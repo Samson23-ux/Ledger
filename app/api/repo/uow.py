@@ -1,6 +1,7 @@
-from typing import Type, TypeVar
-from sqlalchemy.orm import Session
+from typing import TypeVar
+
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Session
 
 TRepo = TypeVar("TRepo")
 
@@ -26,7 +27,7 @@ class UnitOfWorkRepository:
     def sync_session(self) -> Session:
         return self._sync_session
 
-    def repo(self, repository_cls: Type[TRepo], **kwargs) -> TRepo:
+    def repo(self, repository_cls: type[TRepo], **kwargs) -> TRepo:
         repo = self._repositories.get(repository_cls)
 
         if repo is None:

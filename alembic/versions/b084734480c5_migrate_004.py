@@ -5,18 +5,18 @@ Revises: 56b8c7e459d9
 Create Date: 2026-09-20 22:38:24.798093
 
 """
-from typing import Sequence, Union
+from collections.abc import Sequence
 
-from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = 'b084734480c5'
-down_revision: Union[str, Sequence[str], None] = '56b8c7e459d9'
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | Sequence[str] | None = '56b8c7e459d9'
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 wallet_credit_type = postgresql.ENUM('credit', 'debit', name='walletcredittype')
 

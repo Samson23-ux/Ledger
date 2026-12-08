@@ -1,12 +1,11 @@
 from httpx import Client, Limits
 
-
-from app.core.config import get_settings
-from app.api.repo.otp import OtpRepository
-from app.api.services.otp import OtpService
 from app.api.repo.email import EmailRepository
+from app.api.repo.otp import OtpRepository
 from app.api.repo.redis import RedisRepository
 from app.api.services.email import EmailService
+from app.api.services.otp import OtpService
+from app.core.config import get_settings
 from app.worker import get_db_session, get_redis_client
 
 SETTINGS = get_settings()

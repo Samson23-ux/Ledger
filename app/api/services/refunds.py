@@ -1,30 +1,31 @@
-import sentry_sdk
 from uuid import UUID, uuid7
+
+import sentry_sdk
 import sentry_sdk.logger as sentry_logger
 
-
-from app.api.models.user import User
 from app.api.models.refunds import Refund
-from app.api.repo.redis import RedisRepository
-from app.api.schemas.outbox import OutBoxCreate
+from app.api.models.user import User
 from app.api.repo.outbox import OutBoxRepository
-from app.api.repo.uow import UnitOfWorkRepository
-from app.api.services.outbox import OutBoxService
-from app.api.repo.refunds import RefundRepository
-from app.api.services.thread_pool import ThreadPool
-from app.api.schemas.refund_state import RefundStateCreate
-from app.api.repo.transactions import TransactionRepository
+from app.api.repo.redis import RedisRepository
 from app.api.repo.refund_state import RefundStateRepository
-from app.api.services.transactions import TransactionService
-from app.api.services.refund_state import RefundStateService
+from app.api.repo.refunds import RefundRepository
+from app.api.repo.transactions import TransactionRepository
+from app.api.repo.uow import UnitOfWorkRepository
+from app.api.schemas.outbox import OutBoxCreate
+from app.api.schemas.refund_state import RefundStateCreate
 from app.api.schemas.refunds import RefundCreate, RefundResponse, RetryRefund
-from app.worker.tasks.refunds import request_refund, retry_refund as retry_refund_task
+from app.api.services.outbox import OutBoxService
+from app.api.services.refund_state import RefundStateService
+from app.api.services.thread_pool import ThreadPool
+from app.api.services.transactions import TransactionService
 from app.core.exceptions import (
-    ServerError,
     RefundNotFoundError,
     RefundsNotFoundError,
+    ServerError,
     TransactionNotFoundError,
 )
+from app.worker.tasks.refunds import request_refund
+from app.worker.tasks.refunds import retry_refund as retry_refund_task
 
 
 class RefundService:
@@ -162,9 +163,7 @@ class RefundService:
 
             existing_refund = await self._refund_repo.get_refund(transaction.id)
 
-            if not existing_refund:
-                create_refund = True
-            elif existing_refund and existing_refund.status == "failed":
+            if not existing_refund or existing_refund and existing_refund.status == "failed":
                 create_refund = True
 
             if create_refund:

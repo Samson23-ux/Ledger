@@ -1,13 +1,14 @@
+import secrets
+from datetime import datetime, timedelta
+from unittest.mock import AsyncMock, MagicMock, patch
+from uuid import uuid4
+
 import httpx
 import pytest
-import secrets
-from uuid import uuid4
-from datetime import datetime, timedelta
-from unittest.mock import patch, AsyncMock, MagicMock
 
-from app.main import app
-from app.deps import get_security
 from app.core.security import Security
+from app.deps import get_security
+from app.main import app
 
 
 def get_security_mock():

@@ -1,18 +1,18 @@
 import enum
 import uuid
+from datetime import UTC, datetime
 from decimal import Decimal
-from datetime import datetime, timezone
-from sqlalchemy.orm import Mapped, mapped_column
+
 from sqlalchemy import (
-    text,
     UUID,
     DateTime,
     Enum,
     ForeignKey,
+    Numeric,
     PrimaryKeyConstraint,
-    Numeric
+    text,
 )
-
+from sqlalchemy.orm import Mapped, mapped_column
 
 from app.api.models.base import Base
 from app.api.models.enum import CurrencyEnum
@@ -35,7 +35,7 @@ class Wallet(Base):
         default=CurrencyEnum.NGN,
     )
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
     updated_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), default=None

@@ -1,15 +1,14 @@
-import psycopg2
+from datetime import UTC, datetime
 from uuid import UUID
+
+import psycopg2
 from celery.exceptions import Reject
-from datetime import datetime, timezone
 from resend.exceptions import ResendError
 
-
-from app.worker import celery_app
 from app.api.models.email import Email
 from app.core.config import get_settings
-from app.worker import BaseTaskWithFailure
 from app.core.exceptions import MaxRetriesError
+from app.worker import BaseTaskWithFailure, celery_app
 
 SETTINGS = get_settings()
 SENDER_EMAIL = SETTINGS.API_EMAIL
@@ -24,7 +23,7 @@ def send_email(
     email_id: UUID,
     recipient_email: str,
 ):
-    from app.worker import get_redis_repo, get_email_service
+    from app.worker import get_email_service, get_redis_repo
 
     try:
         redis_repo = get_redis_repo()
@@ -46,7 +45,7 @@ def send_email(
 
             email: Email = email_service.get_processed_email(email_id)
             email.status = "delivered"
-            email.delivered_at = datetime.now(timezone.utc)
+            email.delivered_at = datetime.now(UTC)
             email_service.update_processed_email(email)
     except (
         ResendError,

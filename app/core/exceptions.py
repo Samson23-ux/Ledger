@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
+
 from fastapi import Request
-from typing import Callable, Awaitable
 from fastapi.responses import JSONResponse
 
 
@@ -12,7 +13,6 @@ class AppException(Exception):
 class ServerError(AppException):
     """Internal Server error."""
 
-    pass
 
 
 class ServiceUnavailable(AppException):
@@ -27,25 +27,21 @@ class ReferenceNotFound(AppException):
     Raised for the transaction verify endpoint
     """
 
-    pass
 
 
 class MaxRetriesError(AppException):
     """Maximum retries exceeded"""
 
-    pass
 
 
 class AuthenticationError(AppException):
     """User not authenticated."""
 
-    pass
 
 
 class AuthorizationError(AppException):
     """User not authorized"""
 
-    pass
 
 
 class UserExistsError(AppException):
@@ -112,13 +108,11 @@ class WalletCreditsNotFoundError(AppException):
 class InvalidOtpError(AppException):
     """Invalid otp received"""
 
-    pass
 
 
 class CredentialError(AppException):
     """wrong credentials provided"""
 
-    pass
 
 
 def create_exception_handler(

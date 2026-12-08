@@ -1,31 +1,30 @@
-from fastapi.responses import RedirectResponse
 from fastapi import APIRouter, Request, Response
+from fastapi.responses import RedirectResponse
 
-
-from app.core.config import get_settings
-from app.api.schemas.response import SuccessResponse
-from app.api.schemas.user import (
-    GoogleUserResponse,
-    EmailUserResponse,
-)
-from app.deps import (
-    SecurityDep,
-    AuthServiceDep,
-    UserServiceDep,
-    CurrentActiveUser,
-    UnitOfWorkRepo,
-    read_limiter,
-    write_limiter,
-)
 from app.api.schemas.auth import (
-    SignUpResponse,
     EmailLogin,
     EmailVerify,
-    Token,
-    ResendOtp,
-    OtpResendResponse,
     LogoutResponse,
+    OtpResendResponse,
+    ResendOtp,
+    SignUpResponse,
+    Token,
     UserSignUp,
+)
+from app.api.schemas.response import SuccessResponse
+from app.api.schemas.user import (
+    EmailUserResponse,
+    GoogleUserResponse,
+)
+from app.core.config import get_settings
+from app.deps import (
+    AuthServiceDep,
+    CurrentActiveUser,
+    SecurityDep,
+    UnitOfWorkRepo,
+    UserServiceDep,
+    read_limiter,
+    write_limiter,
 )
 
 router = APIRouter()

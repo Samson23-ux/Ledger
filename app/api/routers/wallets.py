@@ -1,23 +1,22 @@
-from uuid import UUID
 from typing import Annotated
-from fastapi import APIRouter, Request, Query
+from uuid import UUID
+
+from fastapi import APIRouter, Query, Request
 from fastapi.responses import RedirectResponse
 
-
-from app.api.schemas.wallets import WalletFund
-from app.api.schemas.wallets import WalletResponse
+from app.api.schemas.response import AllSuccessResponse, SuccessResponse
 from app.api.schemas.transactions import TransactionResponse
 from app.api.schemas.wallet_credits import WalletCreditResponse
-from app.api.schemas.response import SuccessResponse, AllSuccessResponse
+from app.api.schemas.wallets import WalletFund, WalletResponse
 from app.deps import (
-    read_limiter,
+    CircuitBreakerDep,
+    CurrentActiveCachedUser,
     TransactionDep,
     UnitOfWorkRepo,
-    WalletServiceDep,
-    CircuitBreakerDep,
-    write_limiter,
     WalletCreditServiceDep,
-    CurrentActiveCachedUser,
+    WalletServiceDep,
+    read_limiter,
+    write_limiter,
 )
 
 router = APIRouter()

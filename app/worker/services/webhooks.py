@@ -1,45 +1,45 @@
+from datetime import UTC, datetime
+
 import sentry_sdk
-from sqlalchemy.orm import Session
-from datetime import datetime, timezone
 import sentry_sdk.logger as sentry_logger
+from sqlalchemy.orm import Session
 
-
-from app.worker.core import http_client
-from app.core.config import get_settings
 from app.api.models.refunds import Refund
+from app.api.models.transactions import PaymentTransaction
+from app.api.repo.authorization_codes import AuthCodeRepository
 from app.api.repo.email import EmailRepository
-from app.worker.services.email import TaskEmail
-from app.api.services.email import EmailService
 from app.api.repo.outbox import OutBoxRepository
+from app.api.repo.refund_state import RefundStateRepository
 from app.api.repo.refunds import RefundRepository
+from app.api.repo.transaction_state import TransactionStateRepository
+from app.api.repo.transactions import TransactionRepository
+from app.api.repo.wallet_credits import WalletCreditRepository
+from app.api.repo.webhook_events import WebhookEventRepository
+from app.api.schemas.authorization_codes import AuthCodesCreate
+from app.api.schemas.refund_state import RefundStateCreate
+from app.api.schemas.transaction_state import TransactionStateCreate
+from app.api.schemas.wallet_credits import WalletCreditCreate
+from app.api.services.authorization_codes import AuthCodeService
+from app.api.services.email import EmailService
 from app.api.services.outbox import OutBoxService
+from app.api.services.payment_gateway import Transaction
+from app.api.services.refund_state import RefundStateService
 from app.api.services.refunds import RefundService
 from app.api.services.thread_pool import ThreadPool
-from app.api.services.payment_gateway import Transaction
-from app.api.models.transactions import PaymentTransaction
-from app.api.schemas.refund_state import RefundStateCreate
-from app.api.repo.refund_state import RefundStateRepository
-from app.api.repo.transactions import TransactionRepository
-from app.api.services.transactions import TransactionService
-from app.api.services.refund_state import RefundStateService
-from app.api.repo.authorization_codes import AuthCodeRepository
-from app.api.schemas.authorization_codes import AuthCodesCreate
-from app.api.services.authorization_codes import AuthCodeService
-from app.api.schemas.transaction_state import TransactionStateCreate
-from app.api.repo.transaction_state import TransactionStateRepository
 from app.api.services.transaction_state import TransactionStateService
-from app.api.repo.wallet_credits import WalletCreditRepository
+from app.api.services.transactions import TransactionService
 from app.api.services.wallet_credits import WalletCreditService
-from app.api.schemas.wallet_credits import WalletCreditCreate
-from app.api.repo.webhook_events import WebhookEventRepository
 from app.api.services.webhook_events import WebhookEventService
+from app.core.config import get_settings
 from app.email_texts import (
     refund_failed_message,
+    refund_needs_attention_message,
     refund_processed_message,
     rejected_transaction_message,
     successful_transaction_message,
-    refund_needs_attention_message,
 )
+from app.worker.core import http_client
+from app.worker.services.email import TaskEmail
 
 SETTINGS = get_settings()
 
@@ -99,14 +99,14 @@ class TaskWebhook:
         self._wallet_credit_service._create_wallet_credit_sync(wallet_credit_create)
 
         transaction.wallet_credited = True
-        transaction.paid_at = datetime.now(timezone.utc)
+        transaction.paid_at = datetime.now(UTC)
 
         transaction.status = "success"
         transaction.card_expires_at = datetime(
             int(payload.get("expiry_year")),
             int(payload.get("expiry_month")),
             1,
-            tzinfo=timezone.utc,
+            tzinfo=UTC,
         )
         transaction.gateway_response = payload.get("gateway_response")
 
@@ -129,8 +129,8 @@ class TaskWebhook:
                 "sender_bank_account_number"
             )
 
-        wallet.updated_at = datetime.now(timezone.utc)
-        transaction.updated_at = datetime.now(timezone.utc)
+        wallet.updated_at = datetime.now(UTC)
+        transaction.updated_at = datetime.now(UTC)
 
         state_create: TransactionStateCreate = TransactionStateCreate(
             transaction_id=transaction.id,
@@ -194,7 +194,7 @@ class TaskWebhook:
 
                 if transaction:
                     transaction.status = "rejected"
-                    transaction.updated_at = datetime.now(timezone.utc)
+                    transaction.updated_at = datetime.now(UTC)
 
                     state_create: TransactionStateCreate = TransactionStateCreate(
                         transaction_id=transaction.id,
@@ -251,7 +251,7 @@ class TaskWebhook:
                     )
 
                     refund.status = "processing"
-                    refund.updated_at = datetime.now(timezone.utc)
+                    refund.updated_at = datetime.now(UTC)
 
                     self._refund_service._update_refund_sync(refund)
                     self._refund_state_service._create_refund_state_sync(state_create)
@@ -288,7 +288,7 @@ class TaskWebhook:
                     )
 
                     refund.status = "needs_attention"
-                    refund.updated_at = datetime.now(timezone.utc)
+                    refund.updated_at = datetime.now(UTC)
 
                     self._refund_service._update_refund_sync(refund)
                     self._refund_state_service._create_refund_state_sync(state_create)
@@ -322,7 +322,7 @@ class TaskWebhook:
         wallet = transaction.wallet
 
         wallet.balance -= refund.amount
-        wallet.updated_at = datetime.now(timezone.utc)
+        wallet.updated_at = datetime.now(UTC)
 
         wallet_credit_create = WalletCreditCreate(
             wallet_id=wallet.id,
@@ -341,8 +341,8 @@ class TaskWebhook:
         refund.status = "processed"
         refund.wallet_debited = True
 
-        refund.refunded_at = datetime.now(timezone.utc)
-        refund.updated_at = datetime.now(timezone.utc)
+        refund.refunded_at = datetime.now(UTC)
+        refund.updated_at = datetime.now(UTC)
 
         return refund, state_create
 
@@ -405,7 +405,7 @@ class TaskWebhook:
                     )
 
                     refund.status = "failed"
-                    refund.updated_at = datetime.now(timezone.utc)
+                    refund.updated_at = datetime.now(UTC)
 
                     self._refund_service._update_refund_sync(refund)
                     self._refund_state_service._create_refund_state_sync(state_create)

@@ -1,26 +1,24 @@
 import enum
 import uuid
+from datetime import UTC, datetime
 from decimal import Decimal
-from datetime import datetime, timezone
-from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy import (
-    text,
-    UUID,
-    DateTime,
-    Index,
-    ForeignKey,
-    Text,
-    Enum,
-    Boolean,
-    PrimaryKeyConstraint,
-    Numeric
-)
 
+from sqlalchemy import (
+    UUID,
+    Boolean,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Index,
+    Numeric,
+    PrimaryKeyConstraint,
+    Text,
+    text,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.api.models.base import Base
-from app.api.models.enum import ChannelEnum
-from app.api.models.enum import CurrencyEnum
-from app.api.models.enum import TransactionStatus
+from app.api.models.enum import ChannelEnum, CurrencyEnum, TransactionStatus
 
 
 class ChannelEnum(str, enum.Enum):
@@ -76,7 +74,7 @@ class PaymentTransaction(Base):
     )
     wallet_credited: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
     updated_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), default=None

@@ -1,43 +1,42 @@
-import sentry_sdk
+from datetime import UTC, date, datetime, timedelta
 from uuid import UUID, uuid7
+
+import sentry_sdk
 import sentry_sdk.logger as sentry_logger
 from paystack import exceptions as PaystackException
-from datetime import date, datetime, timezone, timedelta
 
-
-from app.util import get_user_email
+from app.api.models.authorization_codes import AuthorizationCode
 from app.api.models.user import User
 from app.api.models.wallets import Wallet
-from app.api.schemas.wallets import WalletFund
-from app.api.repo.redis import RedisRepository
-from app.api.schemas.outbox import OutBoxCreate
+from app.api.repo.authorization_codes import AuthCodeRepository
 from app.api.repo.outbox import OutBoxRepository
-from app.api.repo.wallets import WalletRepository
-from app.api.repo.uow import UnitOfWorkRepository
-from app.api.services.outbox import OutBoxService
-from app.api.services.thread_pool import ThreadPool
-from app.api.services.payment_gateway import Transaction
-from app.api.services.circuit_breaker import CircuitBreaker
+from app.api.repo.redis import RedisRepository
+from app.api.repo.transaction_state import TransactionStateRepository
 from app.api.repo.transactions import TransactionRepository
+from app.api.repo.uow import UnitOfWorkRepository
+from app.api.repo.wallets import WalletRepository
+from app.api.schemas.outbox import OutBoxCreate
+from app.api.schemas.transaction_state import TransactionStateCreate
+from app.api.schemas.transactions import TransactionCreate, TransactionResponse
+from app.api.schemas.wallet_credits import WalletCreditResponse
+from app.api.schemas.wallets import WalletCreate, WalletFund, WalletResponse
+from app.api.services.authorization_codes import AuthCodeService
+from app.api.services.circuit_breaker import CircuitBreaker
+from app.api.services.outbox import OutBoxService
+from app.api.services.payment_gateway import Transaction
+from app.api.services.thread_pool import ThreadPool
+from app.api.services.transaction_state import TransactionStateService
 from app.api.services.transactions import TransactionService
 from app.api.services.wallet_credits import WalletCreditService
-from app.api.repo.authorization_codes import AuthCodeRepository
-from app.api.schemas.wallet_credits import WalletCreditResponse
-from app.api.schemas.wallets import WalletCreate, WalletResponse
-from app.api.models.authorization_codes import AuthorizationCode
-from app.api.services.authorization_codes import AuthCodeService
-from app.api.schemas.transaction_state import TransactionStateCreate
-from app.api.repo.transaction_state import TransactionStateRepository
-from app.api.services.transaction_state import TransactionStateService
-from app.worker.tasks.charge_authorization import charge_authorization
-from app.api.schemas.transactions import TransactionCreate, TransactionResponse
 from app.core.exceptions import (
+    AuthenticationError,
     ServerError,
     ServiceUnavailable,
-    AuthenticationError,
     WalletCreditNotFoundError,
     WalletCreditsNotFoundError,
 )
+from app.util import get_user_email
+from app.worker.tasks.charge_authorization import charge_authorization
 
 FUND_CALLBACK_TTL = 60 * 60 * 24  # 1 day
 
@@ -104,7 +103,7 @@ class WalletService:
             wallet_id=wallet_id,
             amount=amount,
             channel=channel,
-            created_at=datetime.now(timezone.utc)
+            created_at=datetime.now(UTC)
         )
 
         state_create: TransactionStateCreate = TransactionStateCreate(
@@ -226,7 +225,7 @@ class WalletService:
                     else:
                         expires_at = date(exp_year, exp_month + 1, 1)
 
-                    today = datetime.now(timezone.utc).date()
+                    today = datetime.now(UTC).date()
 
                     # check usability and validity
                     if auth_code.reusable and today < expires_at:
@@ -338,7 +337,7 @@ class WalletService:
             )
 
             retry_after = (
-                datetime.now(timezone.utc) + timedelta(seconds=30)
+                datetime.now(UTC) + timedelta(seconds=30)
             ).isoformat()
             raise ServiceUnavailable(retry_after=retry_after) from exc
         except ServiceUnavailable as exc:

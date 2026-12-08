@@ -1,25 +1,25 @@
+from datetime import UTC, datetime
+
 import sentry_sdk
-from sqlalchemy.orm import Session
-from datetime import datetime, timezone
 import sentry_sdk.logger as sentry_logger
+from sqlalchemy.orm import Session
 
-
-from app.worker.core import http_client
-from app.core.config import get_settings
 from app.api.repo.outbox import OutBoxRepository
+from app.api.repo.refund_state import RefundStateRepository
 from app.api.repo.refunds import RefundRepository
+from app.api.repo.transaction_state import TransactionStateRepository
+from app.api.repo.transactions import TransactionRepository
+from app.api.schemas.refund_state import RefundStateCreate
+from app.api.schemas.transaction_state import TransactionStateCreate
 from app.api.services.outbox import OutBoxService
+from app.api.services.payment_gateway import Refund, Transaction
+from app.api.services.refund_state import RefundStateService
 from app.api.services.refunds import RefundService
 from app.api.services.thread_pool import ThreadPool
-from app.api.schemas.refund_state import RefundStateCreate
-from app.api.repo.transactions import TransactionRepository
-from app.api.repo.refund_state import RefundStateRepository
-from app.api.services.transactions import TransactionService
-from app.api.services.refund_state import RefundStateService
-from app.api.services.payment_gateway import Transaction, Refund
-from app.api.schemas.transaction_state import TransactionStateCreate
-from app.api.repo.transaction_state import TransactionStateRepository
 from app.api.services.transaction_state import TransactionStateService
+from app.api.services.transactions import TransactionService
+from app.core.config import get_settings
+from app.worker.core import http_client
 
 SETTINGS = get_settings()
 
@@ -65,7 +65,7 @@ class TaskTransaction:
 
                 transaction.status = "initiated"
                 transaction.paystack_reference = res["data"]["reference"]
-                transaction.updated_at = datetime.now(timezone.utc)
+                transaction.updated_at = datetime.now(UTC)
 
                 state_create: TransactionStateCreate = TransactionStateCreate(
                     transaction_id=transaction.id,
@@ -127,7 +127,7 @@ class TaskRefund:
 
                 refund.status = "initiated"
                 refund.paystack_refund_id = res["data"]["id"]
-                refund.updated_at = datetime.now(timezone.utc)
+                refund.updated_at = datetime.now(UTC)
 
                 state_create = RefundStateCreate(
                     refund_id=refund_id,
@@ -170,7 +170,7 @@ class TaskRefund:
 
                 refund.status = "initiated"
                 refund.paystack_refund_id = res["data"]["id"]
-                refund.updated_at = datetime.now(timezone.utc)
+                refund.updated_at = datetime.now(UTC)
 
                 state_create = RefundStateCreate(
                     refund_id=refund_id,

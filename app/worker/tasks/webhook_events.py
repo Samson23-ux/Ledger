@@ -1,16 +1,16 @@
+from uuid import uuid4
+
 import psycopg2
 import sentry_sdk
-from uuid import uuid4
-from celery.exceptions import Reject
 import sentry_sdk.logger as sentry_logger
-
+from celery.exceptions import Reject
 
 from app.core.config import get_settings
-from app.worker.celery_app import celery_app
-from app.worker.tasks.email import send_email
 from app.core.exceptions import MaxRetriesError
+from app.worker.celery_app import celery_app
+from app.worker.core import get_db_session, get_redis_repo
 from app.worker.tasks.base import BaseTaskWithFailure
-from app.worker.core import get_redis_repo, get_db_session
+from app.worker.tasks.email import send_email
 
 SETTINGS = get_settings()
 

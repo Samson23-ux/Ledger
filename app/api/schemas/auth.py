@@ -1,10 +1,9 @@
-from uuid import UUID
 from datetime import datetime
-from pydantic import BaseModel, EmailStr, ConfigDict, Field
+from uuid import UUID
 
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
-from app.api.models.enum import UserType
-from app.api.models.enum import OtpStatus
+from app.api.models.enum import OtpStatus, UserType
 
 
 class AuthBase(BaseModel):

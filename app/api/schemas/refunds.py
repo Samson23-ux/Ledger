@@ -1,11 +1,9 @@
-from uuid import UUID
-from decimal import Decimal
-from typing import Optional
 from datetime import datetime
+from decimal import Decimal
+from uuid import UUID
+
 from pydantic import BaseModel, ConfigDict
 
-
-from app.api.models.enum import RefundStatus
 from app.api.models.enum import CurrencyEnum, RefundStatus
 
 
@@ -27,11 +25,11 @@ class RefundCreate(RefundBase):
 
 
 class RefundInDB(RefundBase):
-    paystack_refund_id: Optional[int] = None
+    paystack_refund_id: int | None = None
     status: RefundStatus
-    refunded_at: Optional[datetime] = None
+    refunded_at: datetime | None = None
     created_at: datetime
-    updated_at: Optional[datetime] = None
+    updated_at: datetime | None = None
 
 
 class RetryRefund(BaseModel):
@@ -46,13 +44,13 @@ class RefundResponse(BaseModel):
 
     id: UUID
     payment_transaction_id: UUID
-    paystack_refund_id: Optional[int] = None
+    paystack_refund_id: int | None = None
     amount: Decimal
     currency: CurrencyEnum
     status: RefundStatus
     customer_note: str
     merchant_note: str
     wallet_debited: bool = False
-    refunded_at: Optional[datetime] = None
+    refunded_at: datetime | None = None
     created_at: datetime
-    updated_at: Optional[datetime] = None
+    updated_at: datetime | None = None

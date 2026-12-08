@@ -1,20 +1,20 @@
-import uuid
 import enum
-from datetime import datetime, timezone
-from sqlalchemy.orm import Mapped, mapped_column
+import uuid
+from datetime import UTC, datetime
+
 from sqlalchemy import (
-    text,
     UUID,
     DateTime,
     Enum,
     ForeignKey,
-    PrimaryKeyConstraint,
     Index,
+    PrimaryKeyConstraint,
+    text,
 )
+from sqlalchemy.orm import Mapped, mapped_column
 
 from app.api.models.base import Base
-from app.api.models.enum import SourceEnum
-from app.api.models.enum import TransactionStatus
+from app.api.models.enum import SourceEnum, TransactionStatus
 
 
 class TransactionStateEvent(Base):
@@ -38,7 +38,7 @@ class TransactionStateEvent(Base):
         Enum(SourceEnum, values_callable=lambda e: [m.value for m in e])
     )
     occurred_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
 
     __table_args__ = (

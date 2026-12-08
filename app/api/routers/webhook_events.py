@@ -1,7 +1,6 @@
 from fastapi import APIRouter, Request
 
-
-from app.deps import SecurityDep, WebhookEventServiceDep, UnitOfWorkRepo, read_limiter
+from app.deps import SecurityDep, UnitOfWorkRepo, WebhookEventServiceDep, read_limiter
 
 router = APIRouter()
 

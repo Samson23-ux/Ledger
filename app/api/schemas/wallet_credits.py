@@ -1,8 +1,8 @@
-from uuid import UUID
-from decimal import Decimal
 from datetime import datetime
-from pydantic import BaseModel, ConfigDict
+from decimal import Decimal
+from uuid import UUID
 
+from pydantic import BaseModel, ConfigDict
 
 from app.api.models.enum import WalletCreditType
 

@@ -1,10 +1,10 @@
 from uuid import UUID
-from sqlalchemy import select, insert
 
+from sqlalchemy import insert, select
 
+from app.api.models.transaction_state_events import TransactionStateEvent
 from app.api.repo.base import BaseRepository
 from app.api.schemas.transaction_state import TransactionStateBase
-from app.api.models.transaction_state_events import TransactionStateEvent
 
 
 class TransactionStateRepository(

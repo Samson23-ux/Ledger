@@ -1,15 +1,16 @@
 import uuid
-from datetime import datetime, timezone
-from sqlalchemy.orm import Mapped, mapped_column
+from datetime import UTC, datetime
+
 from sqlalchemy import (
-    text,
-    Enum,
     UUID,
-    String,
     DateTime,
+    Enum,
     ForeignKey,
     PrimaryKeyConstraint,
+    String,
+    text,
 )
+from sqlalchemy.orm import Mapped, mapped_column
 
 from app.api.models.base import Base
 from app.api.models.enum import OtpStatus
@@ -30,7 +31,7 @@ class Otp(Base):
     )
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
 
     __table_args__ = (PrimaryKeyConstraint("id", name="otp_id_pk"),)

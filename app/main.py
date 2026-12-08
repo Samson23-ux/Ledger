@@ -1,15 +1,16 @@
+from contextlib import asynccontextmanager
+
 import sentry_sdk
 from fastapi import FastAPI
-from contextlib import asynccontextmanager
 from starlette.middleware.sessions import SessionMiddleware
 
-from app.api.routers import router
-from app.core.security import Security
-from app.core.config import get_settings
-from app.database.session import redis_client
 from app.api.repo.redis import RedisRepository
-from app.core.exception_handlers import ExceptionHandler
+from app.api.routers import router
 from app.api.services.circuit_breaker import CircuitBreaker
+from app.core.config import get_settings
+from app.core.exception_handlers import ExceptionHandler
+from app.core.security import Security
+from app.database.session import redis_client
 
 SECURITY = Security()
 SETTINGS = get_settings()

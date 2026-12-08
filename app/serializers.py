@@ -1,6 +1,5 @@
 from datetime import datetime
 
-
 from app.api.models.user import User
 
 

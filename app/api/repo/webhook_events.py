@@ -1,8 +1,7 @@
 from sqlalchemy.dialects.postgresql import insert
 
-
-from app.api.repo.base import BaseRepository
 from app.api.models.webhook_events import WebhookEvent
+from app.api.repo.base import BaseRepository
 from app.api.schemas.webhook_events import WebhookEventBase, WebhookEventCreate
 
 

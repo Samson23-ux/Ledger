@@ -1,10 +1,10 @@
 from uuid import UUID
-from sqlalchemy import select, insert
 
+from sqlalchemy import insert, select
 
+from app.api.models.refund_state_events import RefundStateEvent
 from app.api.repo.base import BaseRepository
 from app.api.schemas.refund_state import RefundStateBase
-from app.api.models.refund_state_events import RefundStateEvent
 
 
 class RefundStateRepository(

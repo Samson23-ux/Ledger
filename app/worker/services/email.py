@@ -1,9 +1,9 @@
 from uuid import uuid7
+
 from sqlalchemy.orm import Session
 
-
-from app.api.schemas.email import EmailInDB
 from app.api.repo.email import EmailRepository
+from app.api.schemas.email import EmailInDB
 from app.api.services.email import EmailService
 
 

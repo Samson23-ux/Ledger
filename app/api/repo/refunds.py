@@ -1,7 +1,7 @@
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
-from sqlalchemy import select, or_, update
-from datetime import datetime, timezone, timedelta
 
+from sqlalchemy import or_, select, update
 
 from app.api.models.refunds import Refund
 from app.api.repo.base import BaseRepository
@@ -45,7 +45,7 @@ class RefundRepository(BaseRepository[RefundBase, Refund]):
         filter_conditions = self._get_filters(**filters)
         stmt = select(self.model).where(
             *filter_conditions,
-            self.model.created_at <= datetime.now(timezone.utc) - timedelta(minutes=5),
+            self.model.created_at <= datetime.now(UTC) - timedelta(minutes=5),
         )
 
         res = self.sync_session.execute(stmt)

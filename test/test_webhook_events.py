@@ -1,11 +1,11 @@
+from unittest.mock import AsyncMock, MagicMock, patch
+
 import httpx
 import pytest
-from unittest.mock import patch, AsyncMock, MagicMock
 
-
-from app.main import app
-from app.deps import get_security
 from app.core.security import Security
+from app.deps import get_security
+from app.main import app
 
 
 def charge_success_payload() -> dict:

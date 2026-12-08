@@ -1,8 +1,7 @@
 from sqlalchemy.dialects.postgresql import insert
 
-
-from app.api.repo.base import BaseRepository
 from app.api.models.authorization_codes import AuthorizationCode
+from app.api.repo.base import BaseRepository
 from app.api.schemas.authorization_codes import AuthCodeBase, AuthCodesCreate
 
 

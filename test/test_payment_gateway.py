@@ -1,13 +1,13 @@
+from unittest.mock import MagicMock, patch
+from uuid import uuid4
+
 import httpx
 import pytest
-from uuid import uuid4
-from unittest.mock import patch, MagicMock
 from paystack import exceptions as PaystackException
 
-
-from app.core.config import get_settings
+from app.api.services.payment_gateway import Refund, Transaction
 from app.api.services.thread_pool import ThreadPool
-from app.api.services.payment_gateway import Transaction, Refund
+from app.core.config import get_settings
 
 SETTINGS = get_settings()
 

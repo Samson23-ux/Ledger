@@ -1,12 +1,10 @@
-from uuid import UUID
+from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Optional
-from datetime import datetime, timezone
+from uuid import UUID
+
 from pydantic import BaseModel, ConfigDict, Field
 
-
-from app.api.models.enum import ChannelEnum
-from app.api.models.enum import CurrencyEnum
+from app.api.models.enum import ChannelEnum, CurrencyEnum
 
 
 class WalletBase(BaseModel):
@@ -18,7 +16,7 @@ class WalletBase(BaseModel):
 class WalletCreate(WalletBase):
     balance: Decimal
     created_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc),
+        default_factory=lambda: datetime.now(UTC),
     )
 
 
@@ -32,4 +30,4 @@ class WalletResponse(WalletBase):
     balance: Decimal
     currency: CurrencyEnum
     created_at: datetime
-    updated_at: Optional[datetime] = None
+    updated_at: datetime | None = None

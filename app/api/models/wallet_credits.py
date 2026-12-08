@@ -1,19 +1,19 @@
 import enum
 import uuid
+from datetime import UTC, datetime
 from decimal import Decimal
-from datetime import datetime, timezone
-from sqlalchemy.orm import Mapped, mapped_column
+
 from sqlalchemy import (
-    text,
     UUID,
     DateTime,
     Enum,
-    Index,
     ForeignKey,
-    PrimaryKeyConstraint,
+    Index,
     Numeric,
+    PrimaryKeyConstraint,
+    text,
 )
-
+from sqlalchemy.orm import Mapped, mapped_column
 
 from app.api.models.base import Base
 from app.api.models.enum import WalletCreditType
@@ -44,7 +44,7 @@ class WalletCredit(Base):
     )
     amount: Mapped[Decimal] = mapped_column(Numeric(precision=10, scale=2))
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
 
     __table_args__ = (

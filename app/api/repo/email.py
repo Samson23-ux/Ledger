@@ -1,8 +1,8 @@
 from typing import Any
 
 from app.api.models.email import Email
-from app.api.schemas.email import EmailBase
 from app.api.repo.base import BaseRepository
+from app.api.schemas.email import EmailBase
 
 
 class EmailRepository(BaseRepository[EmailBase, Email]):

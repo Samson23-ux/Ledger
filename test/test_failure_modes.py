@@ -1,30 +1,30 @@
 import asyncio
+from decimal import Decimal
+from unittest.mock import patch
+from uuid import uuid4, uuid7
+
 import httpx
 import pytest
 import pytest_asyncio
-from uuid import uuid4, uuid7
-from decimal import Decimal
-from paystack import exceptions as PaystackException
-from unittest.mock import patch
 from asgi_lifespan import LifespanManager
-from sqlalchemy import select, create_engine
+from paystack import exceptions as PaystackException
+from sqlalchemy import create_engine, select
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from sqlalchemy.orm import sessionmaker as sync_sessionmaker
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, AsyncEngine
 
-from app.main import app
-from app.deps import get_redis_client
+from app.api.models.enum import ChannelEnum, TransactionStatus
+from app.api.models.transactions import PaymentTransaction
+from app.api.models.user import User
+from app.api.models.wallet_credits import WalletCredit
+from app.api.models.wallets import Wallet
+from app.api.services.circuit_breaker import CircuitBreaker
 from app.core.config import get_settings
 from app.core.security import Security
 from app.database.session import get_session
-from app.api.models.user import User
-from app.api.models.wallets import Wallet
-from app.api.models.enum import ChannelEnum, TransactionStatus
-from app.api.models.wallet_credits import WalletCredit
-from app.api.models.transactions import PaymentTransaction
-from app.api.services.circuit_breaker import CircuitBreaker
+from app.deps import get_redis_client
+from app.main import app
 from app.worker.services.webhooks import TaskWebhook
-
-from test.test_wallets import mock_paystack_response, wallet, paystack
+from test.test_wallets import mock_paystack_response
 
 TEST_PASSWORD = "test_password123"
 
@@ -69,11 +69,10 @@ async def real_commit_client(async_engine: AsyncEngine, test_redis_client):
     app.dependency_overrides[get_session] = get_test_session
     app.dependency_overrides[get_redis_client] = lambda: test_redis_client
 
-    async with LifespanManager(app):
-        async with httpx.AsyncClient(
-            transport=httpx.ASGITransport(app), base_url="http://localhost/api/v1"
-        ) as client:
-            yield client
+    async with LifespanManager(app), httpx.AsyncClient(
+        transport=httpx.ASGITransport(app), base_url="http://localhost/api/v1"
+    ) as client:
+        yield client
 
     app.dependency_overrides.clear()
 
@@ -102,7 +101,7 @@ async def create_and_login_user(client: httpx.AsyncClient, email: str) -> tuple:
         session.add(user)
         session.flush()
 
-        wallet = Wallet(id=uuid7(), user_id=user.id, balance=Decimal("0"))
+        wallet = Wallet(id=uuid7(), user_id=user.id, balance=Decimal(0))
         session.add(wallet)
         session.commit()
 
@@ -270,7 +269,7 @@ class TestDuplicateWebhookDoesNotDoubleCredit:
             session.add(user)
             session.flush()
 
-            wallet = Wallet(id=uuid7(), user_id=user.id, balance=Decimal("0"))
+            wallet = Wallet(id=uuid7(), user_id=user.id, balance=Decimal(0))
             session.add(wallet)
             session.flush()
 
@@ -339,7 +338,7 @@ class TestBankTransferRejectedDoesNotCreditWallet:
             session.add(user)
             session.flush()
 
-            wallet = Wallet(id=uuid7(), user_id=user.id, balance=Decimal("0"))
+            wallet = Wallet(id=uuid7(), user_id=user.id, balance=Decimal(0))
             session.add(wallet)
             session.flush()
 
@@ -371,6 +370,6 @@ class TestBankTransferRejectedDoesNotCreditWallet:
             session.refresh(wallet)
             session.refresh(transaction)
 
-            assert wallet.balance == Decimal("0")
+            assert wallet.balance == Decimal(0)
             assert transaction.status == TransactionStatus.REJECTED
         engine.dispose()

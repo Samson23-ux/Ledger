@@ -1,6 +1,5 @@
-from kombu import Queue
 from celery.schedules import crontab
-
+from kombu import Queue
 
 task_acks_late = True
 worker_concurrency = 100

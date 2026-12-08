@@ -1,10 +1,10 @@
 import enum
 import uuid
-from datetime import datetime, timezone
-from sqlalchemy.orm import Mapped, mapped_column
-from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy import text, UUID, DateTime, Text, Enum, PrimaryKeyConstraint, Index
+from datetime import UTC, datetime
 
+from sqlalchemy import UUID, DateTime, Enum, Index, PrimaryKeyConstraint, Text, text
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column
 
 from app.api.models.base import Base
 from app.api.models.enum import OutBoxEnum
@@ -23,7 +23,7 @@ class OutBox(Base):
         default=OutBoxEnum.PENDING,
     )
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
     processed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), default=None

@@ -1,17 +1,17 @@
-import json
-import hmac
 import base64
 import hashlib
-from uuid import uuid4
-from typing import Optional
-from jose import jwt, JWTError
+import hmac
+import json
 from binascii import Error as binascii_error
-from pwdlib.hashers.argon2 import Argon2Hasher
-from datetime import datetime, timezone, timedelta
-from authlib.integrations.starlette_client import OAuth
+from datetime import UTC, datetime, timedelta
+from uuid import uuid4
 
-from app.core.config import get_settings
+from authlib.integrations.starlette_client import OAuth
+from jose import JWTError, jwt
+from pwdlib.hashers.argon2 import Argon2Hasher
+
 from app.api.schemas.auth import TokenData
+from app.core.config import get_settings
 
 
 class Security:
@@ -69,21 +69,21 @@ class Security:
         return hmac.compare_digest(derived_signature, received_signature)
 
     async def create_access_token(
-        self, token_data: TokenData, expire_time: Optional[int] = None
+        self, token_data: TokenData, expire_time: int | None = None
     ) -> str:
         if not expire_time:
-            expire_time: datetime = datetime.now(timezone.utc) + timedelta(
+            expire_time: datetime = datetime.now(UTC) + timedelta(
                 minutes=self.SETTINGS.ACCESS_TOKEN_EXPIRE_TIME
             )
         else:
-            expire_time: datetime = datetime.now(timezone.utc) + timedelta(
+            expire_time: datetime = datetime.now(UTC) + timedelta(
                 minutes=expire_time
             )
 
         payload: dict = {
             "sub": token_data.email,
             "exp": expire_time,
-            "iat": datetime.now(timezone.utc),
+            "iat": datetime.now(UTC),
             "usertype": token_data.user_type,
         }
 
@@ -96,21 +96,21 @@ class Security:
         return token
 
     async def create_refresh_token(
-        self, token_data: TokenData, expire_time: Optional[int] = None
+        self, token_data: TokenData, expire_time: int | None = None
     ) -> tuple:
         if not expire_time:
-            expire_time: datetime = datetime.now(timezone.utc) + timedelta(
+            expire_time: datetime = datetime.now(UTC) + timedelta(
                 days=self.SETTINGS.REFRESH_TOKEN_EXPIRE_TIME
             )
         else:
-            expire_time: datetime = datetime.now(timezone.utc) + timedelta(
+            expire_time: datetime = datetime.now(UTC) + timedelta(
                 days=expire_time
             )
 
         payload: dict = {
             "sub": token_data.email,
             "exp": expire_time,
-            "iat": datetime.now(timezone.utc),
+            "iat": datetime.now(UTC),
             "jti": str(uuid4()),
             "usertype": token_data.user_type,
         }

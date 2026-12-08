@@ -1,6 +1,5 @@
 from sqlalchemy import select, update
 
-
 from app.api.models.outbox import OutBox
 from app.api.repo.base import BaseRepository
 from app.api.schemas.outbox import OutBoxBase

@@ -1,12 +1,12 @@
-import sentry_sdk
 from uuid import UUID
-import sentry_sdk.logger as sentry_logger
 
+import sentry_sdk
+import sentry_sdk.logger as sentry_logger
 
 from app.api.models.user import User
 from app.api.repo.refund_state import RefundStateRepository
-from app.core.exceptions import ServerError, RefundStateNotFoundError
 from app.api.schemas.refund_state import RefundStateCreate, RefundStateResponse
+from app.core.exceptions import RefundStateNotFoundError, ServerError
 
 
 class RefundStateService:

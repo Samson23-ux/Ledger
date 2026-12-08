@@ -1,11 +1,11 @@
-import paystack
-import sentry_sdk
 from decimal import Decimal
 from functools import wraps
-from sentry_sdk import logger as sentry_logger
-from httpx import Client, Response, HTTPStatusError
-from paystack import exceptions as PaystackException
 
+import paystack
+import sentry_sdk
+from httpx import Client, HTTPStatusError, Response
+from paystack import exceptions as PaystackException
+from sentry_sdk import logger as sentry_logger
 
 from app.core.config import get_settings
 

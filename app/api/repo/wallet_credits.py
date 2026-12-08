@@ -1,5 +1,5 @@
-from app.api.repo.base import BaseRepository
 from app.api.models.wallet_credits import WalletCredit
+from app.api.repo.base import BaseRepository
 from app.api.schemas.wallet_credits import WalletCreditBase
 
 

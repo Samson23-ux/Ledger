@@ -1,49 +1,49 @@
 import secrets
+from datetime import UTC, datetime, timedelta
+from uuid import UUID, uuid7
+
 import sentry_sdk
-from uuid import uuid7, UUID
 import sentry_sdk.logger as sentry_logger
-from datetime import datetime, timezone, timedelta
 
 from app.api.models.otp import Otp
-from app.util import get_user_email
 from app.api.models.user import User
-from app.core.security import Security
-from app.core.config import get_settings
-from app.api.repo.otp import OtpRepository
-from app.api.schemas.email import EmailInDB
-from app.api.services.otp import OtpService
-from app.api.services.otp import OtpService
-from app.api.repo.user import UserRepository
-from app.api.services.user import UserService
 from app.api.repo.email import EmailRepository
+from app.api.repo.otp import OtpRepository
 from app.api.repo.redis import RedisRepository
-from app.api.services.email import EmailService
-from app.email_texts import verification_message
-from app.api.repo.wallets import WalletRepository
 from app.api.repo.uow import UnitOfWorkRepository
-from app.api.services.wallets import WalletService
-from app.api.services.thread_pool import ThreadPool
-from app.worker.tasks.email import send_email
-from app.api.schemas.user import (
-    UserInDB,
-    EmailUserResponse,
-    GoogleUserResponse,
-)
+from app.api.repo.user import UserRepository
+from app.api.repo.wallets import WalletRepository
 from app.api.schemas.auth import (
     EmailLogin,
-    TokenData,
     EmailVerify,
-    ResendOtp,
-    UserSignUp,
     OtpInDB,
+    ResendOtp,
+    TokenData,
+    UserSignUp,
 )
+from app.api.schemas.email import EmailInDB
+from app.api.schemas.user import (
+    EmailUserResponse,
+    GoogleUserResponse,
+    UserInDB,
+)
+from app.api.services.email import EmailService
+from app.api.services.otp import OtpService
+from app.api.services.thread_pool import ThreadPool
+from app.api.services.user import UserService
+from app.api.services.wallets import WalletService
+from app.core.config import get_settings
 from app.core.exceptions import (
-    UserExistsError,
+    AuthenticationError,
+    CredentialError,
     InvalidOtpError,
     ServerError,
-    CredentialError,
-    AuthenticationError,
+    UserExistsError,
 )
+from app.core.security import Security
+from app.email_texts import verification_message
+from app.util import get_user_email
+from app.worker.tasks.email import send_email
 
 
 class AuthService:
@@ -143,7 +143,7 @@ class AuthService:
         otp_payload: OtpInDB = OtpInDB(
             otp=otp,
             user_id=user_id,
-            expires_at=datetime.now(timezone.utc)
+            expires_at=datetime.now(UTC)
             + timedelta(minutes=self.SETTINGS.OTP_EXPIRE_TIME),
         )
         await self._otp_service.create_otp(otp_payload, recipient_email)

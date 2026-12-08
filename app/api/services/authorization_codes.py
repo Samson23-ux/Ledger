@@ -1,9 +1,8 @@
 from uuid import UUID
 
-
-from app.api.schemas.authorization_codes import AuthCodesCreate
-from app.api.repo.authorization_codes import AuthCodeRepository
 from app.api.models.authorization_codes import AuthorizationCode
+from app.api.repo.authorization_codes import AuthCodeRepository
+from app.api.schemas.authorization_codes import AuthCodesCreate
 
 
 class AuthCodeService:
