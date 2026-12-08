@@ -71,7 +71,7 @@ class OutBoxTask:
                     out_box_id,
                 )
                 self._circuit.record_success_sync()
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 self._session.rollback()
 
                 if isinstance(exc, PaystackException.ServiceException):
@@ -123,7 +123,7 @@ class OutBoxTask:
                     out_box_id,
                 )
                 self._circuit.record_success_sync()
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 self._session.rollback()
 
                 if isinstance(exc, PaystackException.ServiceException):
@@ -172,7 +172,7 @@ class OutBoxTask:
                     out_box_id,
                 )
                 self._circuit.record_success_sync()
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 # a failed Paystack call here (network hiccup, transient
                 # 5xx/retryable 4xx, ...) shouldn't take down the rest of
                 # this poll cycle's outbox rows, and the session needs to be
@@ -211,7 +211,9 @@ class OutBoxTask:
         )
 
         if resource:
-            email_payload = self._task_webhook._forward_to_webhook_event(payload, out_box_id)
+            email_payload = self._task_webhook._forward_to_webhook_event(
+                payload, out_box_id
+            )
             self._redis_repo.release_lock_sync(f"webhook:{message_id}", resource_token)
         else:
             sentry_logger.info(
@@ -251,4 +253,4 @@ class OutBoxTask:
                 extra={"task_id": self.task_id},
             )
 
-            raise exc
+            raise

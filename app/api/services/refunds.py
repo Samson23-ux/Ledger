@@ -190,6 +190,7 @@ class RefundService:
                 )
                 await self._out_box_service._create_out_box(outbox_create)
 
+
             await self._uow.commit()
 
             if create_refund:

@@ -53,7 +53,7 @@ def outbox_task(self):
 
             sentry_sdk.capture_exception(exc)
             raise Reject(reason=exc)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         session.rollback()
 
         sentry_sdk.capture_exception(exc)

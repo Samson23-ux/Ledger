@@ -87,7 +87,7 @@ class TaskTransaction:
                 extra={"task_id": self.task_id},
             )
 
-            raise exc
+            raise
 
 
 class TaskRefund:
@@ -140,7 +140,8 @@ class TaskRefund:
                 self._out_box_service.mark_processed_sync(out_box_id)
 
                 sentry_logger.info(
-                    "Refund requested charged successfully", extra={"task_id": self.task_id}
+                    "Refund requested charged successfully",
+                    extra={"task_id": self.task_id},
                 )
         except Exception as exc:
             sentry_sdk.capture_exception(exc)
@@ -149,7 +150,7 @@ class TaskRefund:
                 extra={"task_id": self.task_id},
             )
 
-            raise exc
+            raise
 
     def retry_refund(
         self,
@@ -192,4 +193,4 @@ class TaskRefund:
                 extra={"task_id": self.task_id},
             )
 
-            raise exc
+            raise

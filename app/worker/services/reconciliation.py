@@ -162,7 +162,7 @@ class ReconcileTransaction:
                 extra={"task_id": self.task_id},
             )
 
-            raise exc
+            raise
 
 
 class ReconcileRefund:
@@ -258,4 +258,4 @@ class ReconcileRefund:
                 extra={"task_id": self.task_id},
             )
 
-            raise exc
+            raise

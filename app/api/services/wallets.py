@@ -69,8 +69,7 @@ class WalletService:
         transaction_repo = self._uow.repo(TransactionRepository)
 
         self._transaction_service = TransactionService(
-            pool=ThreadPool(),
-            transaction_repo=transaction_repo
+            pool=ThreadPool(), transaction_repo=transaction_repo
         )
         self._out_box_service = OutBoxService(out_box_repo=out_box_repo)
         self._auth_code_service = AuthCodeService(code_repo=auth_code_repo)
@@ -83,8 +82,7 @@ class WalletService:
         transaction_repo = self._uow.repo(TransactionRepository)
 
         self._transaction_service = TransactionService(
-            pool=ThreadPool(),
-            transaction_repo=transaction_repo
+            pool=ThreadPool(), transaction_repo=transaction_repo
         )
         self._state_service = TransactionStateService(state_repo=state_repo)
 
@@ -103,7 +101,7 @@ class WalletService:
             wallet_id=wallet_id,
             amount=amount,
             channel=channel,
-            created_at=datetime.now(UTC)
+            created_at=datetime.now(UTC),
         )
 
         state_create: TransactionStateCreate = TransactionStateCreate(
@@ -210,13 +208,14 @@ class WalletService:
 
             if fund_wallet.channel == "card":
                 # check if the wallet has an authorization_code to prevent collection of card details
-                auth_code: AuthorizationCode | None = (
-                    await self._auth_code_service._get_auth_code(wallet_id=wallet.id)
-                )
+                auth_code: (
+                    AuthorizationCode | None
+                ) = await self._auth_code_service._get_auth_code(wallet_id=wallet.id)
 
                 if auth_code:
-                    exp_year, exp_month = int(auth_code.exp_year), int(
-                        auth_code.exp_month
+                    exp_year, exp_month = (
+                        int(auth_code.exp_year),
+                        int(auth_code.exp_month),
                     )
 
                     # a card is valid through the end of its expiry month
@@ -269,6 +268,7 @@ class WalletService:
                     user_email,
                     fund_wallet.amount,
                     auth_code.code,
+
                     transaction.id,
                 )
 
@@ -336,12 +336,10 @@ class WalletService:
                 extra={"details": "Service error", "user_id": user_id},
             )
 
-            retry_after = (
-                datetime.now(UTC) + timedelta(seconds=30)
-            ).isoformat()
+            retry_after = (datetime.now(UTC) + timedelta(seconds=30)).isoformat()
             raise ServiceUnavailable(retry_after=retry_after) from exc
-        except ServiceUnavailable as exc:
-            raise exc
+        except ServiceUnavailable:
+            raise
         except Exception as exc:
             await self._uow.rollback()
 

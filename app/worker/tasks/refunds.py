@@ -98,7 +98,7 @@ def request_refund(
 
             sentry_sdk.capture_exception(exc)
             raise Reject(reason=exc)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         session.rollback()
 
         sentry_sdk.capture_exception(exc)
@@ -185,7 +185,7 @@ def retry_refund(
 
             sentry_sdk.capture_exception(exc)
             raise Reject(reason=exc)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         session.rollback()
 
         sentry_sdk.capture_exception(exc)

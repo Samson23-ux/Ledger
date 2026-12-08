@@ -28,11 +28,11 @@ def handle_paystack_errors(func):
     def wrapper(*args, **kwargs):
         try:
             return func(*args, **kwargs)
-        except PaystackException.ApiKeyError:
+        except PaystackException.ApiKeyError:  # noqa: TRY203
             raise
-        except PaystackException.UnauthorizedException:
+        except PaystackException.UnauthorizedException:  # noqa: TRY203
             raise
-        except PaystackException.ServiceException:
+        except PaystackException.ServiceException:  # noqa: TRY203
             raise
 
     return wrapper
@@ -189,9 +189,7 @@ class Refund(PaymentGateway):
                     reason == "Invalid key"
                     or reason == "No Authorization Header was found"
                 ):
-                    raise PaystackException.ApiKeyError(
-                        msg=reason
-                    )
+                    raise PaystackException.ApiKeyError(msg=reason)
 
                 raise PaystackException.UnauthorizedException(
                     status=status_code, reason=reason

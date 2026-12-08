@@ -179,7 +179,7 @@ class TaskWebhook:
                 extra={"task_id": self.task_id},
             )
 
-            raise exc
+            raise
 
     def transfer_reject_event(self, payload: dict):
         try:
@@ -230,7 +230,7 @@ class TaskWebhook:
                 extra={"task_id": self.task_id},
             )
 
-            raise exc
+            raise
 
     def refund_processing_event(self, payload: dict):
         try:
@@ -267,7 +267,7 @@ class TaskWebhook:
                 extra={"task_id": self.task_id},
             )
 
-            raise exc
+            raise
 
     def refund_needs_attention_event(self, payload: dict):
         try:
@@ -314,7 +314,7 @@ class TaskWebhook:
                 extra={"task_id": self.task_id},
             )
 
-            raise exc
+            raise
 
     def _refund_processed(
         self, transaction: PaymentTransaction, refund: Refund, source: str = "webhook"
@@ -384,7 +384,7 @@ class TaskWebhook:
                 extra={"task_id": self.task_id},
             )
 
-            raise exc
+            raise
 
     def refund_failed_event(self, payload: dict):
         try:
@@ -431,7 +431,7 @@ class TaskWebhook:
                 extra={"task_id": self.task_id},
             )
 
-            raise exc
+            raise
 
     def _forward_to_webhook_event(self, payload: dict, out_box_id: str):
         res = None
