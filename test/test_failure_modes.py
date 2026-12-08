@@ -12,7 +12,8 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from sqlalchemy.orm import sessionmaker as sync_sessionmaker
 
-from app.api.models.enum import ChannelEnum, TransactionStatus
+from app.api.models.enum import ChannelEnum, OutBoxEnum, TransactionStatus
+from app.api.models.outbox import OutBox
 from app.api.models.transactions import PaymentTransaction
 from app.api.models.user import User
 from app.api.models.wallet_credits import WalletCredit
@@ -24,6 +25,7 @@ from app.database.session import get_session
 from app.deps import get_redis_client
 from app.main import app
 from app.worker.services.webhooks import TaskWebhook
+from app.worker.tasks.outbox import outbox_task
 from test.test_wallets import mock_paystack_response
 
 TEST_PASSWORD = "test_password123"
@@ -372,4 +374,126 @@ class TestBankTransferRejectedDoesNotCreditWallet:
 
             assert wallet.balance == Decimal(0)
             assert transaction.status == TransactionStatus.REJECTED
+        engine.dispose()
+
+
+class TestOutboxChargeConflictIsNotRetried:
+    """A worker can crash after Paystack accepted a charge but before it
+    marked the outbox row processed. The poller then retries the charge
+    with the same reference, Paystack answers 409 (duplicate reference),
+    and that must close the outbox row instead of retrying it forever -
+    without pretending the charge succeeded or counting it as an outage."""
+
+    @staticmethod
+    def _run_poller(session_factory) -> None:
+        # the task opens its own DB session via get_db_session(); point it
+        # at the test database so it sees (and commits) the seeded rows
+        def test_db_session():
+            with session_factory() as session:
+                yield session
+
+        with patch("app.worker.tasks.outbox.get_db_session", test_db_session):
+            result = outbox_task.apply()
+
+        assert result.successful(), result.traceback
+
+    @pytest.mark.asyncio
+    async def test_conflict_marks_outbox_processed_and_is_not_charged_again(
+        self, async_engine: AsyncEngine, test_redis_client
+    ):
+        engine = _sync_test_engine()
+        Session = sync_sessionmaker(bind=engine)
+
+        # seed what a crash leaves behind: transaction and outbox row both
+        # still pending, sharing the reference we already sent to Paystack
+        with Session() as session:
+            user = User(
+                id=uuid7(),
+                type="email",
+                first_name="test",
+                last_name="user",
+                email=f"outbox-conflict-{uuid4()}@example.com",
+                hashed_password="unused",
+                is_active=True,
+                is_verified=True,
+            )
+            session.add(user)
+            session.flush()
+
+            wallet = Wallet(id=uuid7(), user_id=user.id, balance=Decimal(0))
+            session.add(wallet)
+            session.flush()
+
+            reference = str(uuid4())
+            transaction = PaymentTransaction(
+                id=uuid7(),
+                idempotency_key=str(uuid4()),
+                user_id=user.id,
+                wallet_id=wallet.id,
+                reference=reference,
+                authorization_code="AUTH_test",
+                amount=Decimal("500.00"),
+                channel=ChannelEnum.CARD,
+                status=TransactionStatus.PENDING,
+            )
+            session.add(transaction)
+            session.flush()
+
+            outbox = OutBox(
+                id=uuid7(),
+                event_type="charge_authorization",
+                payload={
+                    "email": user.email,
+                    "amount": "500.00",
+                    "currency": "NGN",
+                    "authorization_code": "AUTH_test",
+                    "transaction_id": str(transaction.id),
+                    "reference": reference,
+                },
+                status=OutBoxEnum.PENDING,
+            )
+            session.add(outbox)
+            session.commit()
+
+            transaction_id, outbox_id = transaction.id, outbox.id
+
+        # patch the SDK the gateway wrapper calls, so the worker's own
+        # gateway (and its error-handling decorator) still runs for real
+        with patch("app.api.services.payment_gateway.paystack") as paystack_mock:
+            charge = paystack_mock.Transaction.charge_authorization
+            charge.side_effect = PaystackException.ApiException(
+                status=409, reason="Duplicate Transaction Reference"
+            )
+
+            self._run_poller(Session)
+
+            # other real-commit tests can leave pending rows behind, so only
+            # count the calls made for this test's reference
+            our_calls = [
+                c for c in charge.call_args_list if c.kwargs["reference"] == reference
+            ]
+            assert len(our_calls) == 1  # the retry reused the seeded reference
+
+            with Session() as session:
+                outbox = session.get(OutBox, outbox_id)
+                transaction = session.get(PaymentTransaction, transaction_id)
+
+                assert outbox.status == OutBoxEnum.COMPLETED
+                assert outbox.processed_at is not None
+                # a 409 only proves Paystack has the charge, not its outcome -
+                # the webhook / reconciliation path settles the transaction
+                assert transaction.status == TransactionStatus.PENDING
+
+            assert await test_redis_client.get(f"charge:{transaction_id}") is None
+            circuit = await test_redis_client.hgetall("paystack:circuit")
+            assert circuit["failures"] == "0"
+            assert circuit["state"] == "closed"
+
+            charge.reset_mock()
+            self._run_poller(Session)
+
+            assert not [
+                c for c in charge.call_args_list if c.kwargs["reference"] == reference
+            ]
+
         engine.dispose()
