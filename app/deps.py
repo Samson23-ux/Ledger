@@ -6,6 +6,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.models.enum import UserType
 from app.api.models.user import User
 from app.api.repo.authorization_codes import AuthCodeRepository
 from app.api.repo.email import EmailRepository
@@ -279,7 +280,7 @@ async def get_current_user(
     filters: dict = {}
     user_email, user_type = identity
 
-    if user_type == "email":
+    if user_type == UserType.EMAIL:
         filters["email"] = user_email
     else:
         filters["google_email"] = user_email
@@ -307,7 +308,7 @@ async def get_cached_current_user(
     user_email, user_type = identity
     filters: dict = {"user_type": user_type}
 
-    if user_type == "email":
+    if user_type == UserType.EMAIL:
         filters["email"] = user_email
     else:
         filters["google_email"] = user_email

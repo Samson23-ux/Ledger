@@ -5,6 +5,7 @@ from uuid import UUID, uuid7
 import sentry_sdk
 import sentry_sdk.logger as sentry_logger
 
+from app.api.models.enum import OtpStatus, UserType
 from app.api.models.otp import Otp
 from app.api.models.user import User
 from app.api.repo.email import EmailRepository
@@ -213,7 +214,7 @@ class AuthService:
                     first_name=first_name,
                     last_name=last_name,
                     hashed_password=hashed_password,
-                    type="email",
+                    type=UserType.EMAIL,
                 )
                 user: User = await self._user_service.create_user(user, user_email)
 
@@ -272,7 +273,7 @@ class AuthService:
             else:
                 user = UserInDB(
                     id=uuid7(),
-                    type="google",
+                    type=UserType.GOOGLE,
                     is_active=True,
                     is_verified=True,
                     first_name=first_name,
@@ -284,7 +285,7 @@ class AuthService:
                 await self._wallet_service._create_wallet(user.id)
 
             access_token, refresh_token = await self._get_tokens(
-                user_email, "google", security
+                user_email, UserType.GOOGLE, security
             )
 
             await self._uow.commit()
@@ -326,7 +327,7 @@ class AuthService:
         otp: Otp = await self._otp_service.get_otp(
             otp=email_verify.otp_code,
             user_id=existing_user.id,
-            status="valid",
+            status=OtpStatus.VALID,
             expires_at=True,
         )
 
@@ -337,7 +338,7 @@ class AuthService:
             raise InvalidOtpError()
 
         try:
-            otp.status = "used"
+            otp.status = OtpStatus.USED
             existing_user.is_verified = True
 
             await self._otp_service.update_otp(otp, user_email)
@@ -379,10 +380,10 @@ class AuthService:
         try:
             # invalidate all existing codes
             await self._otp_service.bulk_update_otp(
-                {"status": "used"},
+                {"status": OtpStatus.USED},
                 email=user_email,
                 user_id=existing_user.id,
-                status="valid",
+                status=OtpStatus.VALID,
             )
 
             email_id: UUID = uuid7()
@@ -436,7 +437,7 @@ class AuthService:
         await user_service.update_user(existing_user, commit=True)
 
         access_token, refresh_token = await self._get_tokens(
-            user_email, "email", security
+            user_email, UserType.EMAIL, security
         )
 
         sentry_logger.info(
@@ -464,7 +465,7 @@ class AuthService:
     async def get_current_user(
         self, curr_user: User
     ) -> EmailUserResponse | GoogleUserResponse:
-        if curr_user.type == "email":
+        if curr_user.type == UserType.EMAIL:
             user_email: str = curr_user.email
             user = EmailUserResponse.model_validate(curr_user)
         else:

@@ -4,6 +4,7 @@ from uuid import uuid7
 import sentry_sdk
 import sentry_sdk.logger as sentry_logger
 
+from app.api.models.enum import ChannelEnum
 from app.api.models.webhook_events import WebhookEvent
 from app.api.repo.outbox import OutBoxRepository
 from app.api.repo.uow import UnitOfWorkRepository
@@ -77,7 +78,7 @@ class WebhookEventService:
                 "webhook_event_id": str(webhook_create.id),
             }
 
-            if payload_data["channel"] == "bank_transfer":
+            if payload_data["channel"] == ChannelEnum.BANK_TRANSFER:
                 task_payload["sender_bank_account_number"] = payload_data[
                     "authorization"
                 ]["sender_bank_account_number"]

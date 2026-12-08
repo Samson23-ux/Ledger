@@ -4,6 +4,13 @@ import sentry_sdk
 import sentry_sdk.logger as sentry_logger
 from sqlalchemy.orm import Session
 
+from app.api.models.enum import (
+    ChannelEnum,
+    RefundStatus,
+    SourceEnum,
+    TransactionStatus,
+    WalletCreditType,
+)
 from app.api.models.refunds import Refund
 from app.api.models.transactions import PaymentTransaction
 from app.api.repo.authorization_codes import AuthCodeRepository
@@ -85,7 +92,7 @@ class TaskWebhook:
         )
 
     def _process_success_event(
-        self, transaction: PaymentTransaction, payload: dict, source: str = "webhook"
+        self, transaction: PaymentTransaction, payload: dict, source: str = SourceEnum.WEBHOOK
     ):
         wallet = transaction.wallet
         wallet.balance += transaction.amount
@@ -93,7 +100,7 @@ class TaskWebhook:
         wallet_credit_create = WalletCreditCreate(
             wallet_id=wallet.id,
             payment_transaction_id=transaction.id,
-            type="credit",
+            type=WalletCreditType.CREDIT,
             amount=transaction.amount,
         )
         self._wallet_credit_service._create_wallet_credit_sync(wallet_credit_create)
@@ -101,7 +108,7 @@ class TaskWebhook:
         transaction.wallet_credited = True
         transaction.paid_at = datetime.now(UTC)
 
-        transaction.status = "success"
+        transaction.status = TransactionStatus.SUCCESS
         transaction.card_expires_at = datetime(
             int(payload.get("expiry_year")),
             int(payload.get("expiry_month")),
@@ -110,7 +117,7 @@ class TaskWebhook:
         )
         transaction.gateway_response = payload.get("gateway_response")
 
-        if transaction.channel == "card":
+        if transaction.channel == ChannelEnum.CARD:
             transaction.authorization_code = payload.get("authorization_code")
 
             auth_code = AuthCodesCreate(
@@ -124,7 +131,7 @@ class TaskWebhook:
             )
 
             self._auth_code_service._create_auth_code(auth_code)
-        elif transaction.channel == "bank_transfer":
+        elif transaction.channel == ChannelEnum.BANK_TRANSFER:
             transaction.bank_transfer_account_number = payload.get(
                 "sender_bank_account_number"
             )
@@ -134,7 +141,7 @@ class TaskWebhook:
 
         state_create: TransactionStateCreate = TransactionStateCreate(
             transaction_id=transaction.id,
-            status="success",
+            status=TransactionStatus.SUCCESS,
             source=source,
         )
 
@@ -193,13 +200,13 @@ class TaskWebhook:
                 )
 
                 if transaction:
-                    transaction.status = "rejected"
+                    transaction.status = TransactionStatus.REJECTED
                     transaction.updated_at = datetime.now(UTC)
 
                     state_create: TransactionStateCreate = TransactionStateCreate(
                         transaction_id=transaction.id,
-                        status="rejected",
-                        source="webhook",
+                        status=TransactionStatus.REJECTED,
+                        source=SourceEnum.WEBHOOK,
                     )
 
                     self._transaction_service._update_transaction_sync(transaction)
@@ -246,11 +253,11 @@ class TaskWebhook:
                 if refund:
                     state_create = RefundStateCreate(
                         refund_id=refund.id,
-                        status="processing",
-                        source="webhook",
+                        status=RefundStatus.PROCESSING,
+                        source=SourceEnum.WEBHOOK,
                     )
 
-                    refund.status = "processing"
+                    refund.status = RefundStatus.PROCESSING
                     refund.updated_at = datetime.now(UTC)
 
                     self._refund_service._update_refund_sync(refund)
@@ -283,11 +290,11 @@ class TaskWebhook:
                 if refund:
                     state_create = RefundStateCreate(
                         refund_id=refund.id,
-                        status="needs_attention",
-                        source="webhook",
+                        status=RefundStatus.NEEDS_ATTENTION,
+                        source=SourceEnum.WEBHOOK,
                     )
 
-                    refund.status = "needs_attention"
+                    refund.status = RefundStatus.NEEDS_ATTENTION
                     refund.updated_at = datetime.now(UTC)
 
                     self._refund_service._update_refund_sync(refund)
@@ -317,7 +324,7 @@ class TaskWebhook:
             raise
 
     def _refund_processed(
-        self, transaction: PaymentTransaction, refund: Refund, source: str = "webhook"
+        self, transaction: PaymentTransaction, refund: Refund, source: str = SourceEnum.WEBHOOK
     ):
         wallet = transaction.wallet
 
@@ -327,18 +334,18 @@ class TaskWebhook:
         wallet_credit_create = WalletCreditCreate(
             wallet_id=wallet.id,
             payment_transaction_id=transaction.id,
-            type="debit",
+            type=WalletCreditType.DEBIT,
             amount=refund.amount,
         )
         self._wallet_credit_service._create_wallet_credit_sync(wallet_credit_create)
 
         state_create = RefundStateCreate(
             refund_id=refund.id,
-            status="processed",
+            status=RefundStatus.PROCESSED,
             source=source,
         )
 
-        refund.status = "processed"
+        refund.status = RefundStatus.PROCESSED
         refund.wallet_debited = True
 
         refund.refunded_at = datetime.now(UTC)
@@ -400,11 +407,11 @@ class TaskWebhook:
                 if refund:
                     state_create = RefundStateCreate(
                         refund_id=refund.id,
-                        status="failed",
-                        source="webhook",
+                        status=RefundStatus.FAILED,
+                        source=SourceEnum.WEBHOOK,
                     )
 
-                    refund.status = "failed"
+                    refund.status = RefundStatus.FAILED
                     refund.updated_at = datetime.now(UTC)
 
                     self._refund_service._update_refund_sync(refund)

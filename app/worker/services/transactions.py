@@ -5,6 +5,7 @@ import sentry_sdk.logger as sentry_logger
 from sqlalchemy.orm import Session
 
 from app.api.repo.outbox import OutBoxRepository
+from app.api.models.enum import RefundStatus, SourceEnum, TransactionStatus
 from app.api.repo.refund_state import RefundStateRepository
 from app.api.repo.refunds import RefundRepository
 from app.api.repo.transaction_state import TransactionStateRepository
@@ -69,8 +70,8 @@ class TaskTransaction:
 
                 state_create: TransactionStateCreate = TransactionStateCreate(
                     transaction_id=transaction.id,
-                    status="initiated",
-                    source="user_action",
+                    status=TransactionStatus.INITIATED,
+                    source=SourceEnum.USER_ACTION,
                 )
 
                 self._transaction_service._update_transaction_sync(transaction)
@@ -125,14 +126,14 @@ class TaskRefund:
                     reference, amount, currency, customer_note, merchant_note
                 )
 
-                refund.status = "initiated"
+                refund.status = RefundStatus.INITIATED
                 refund.paystack_refund_id = res["data"]["id"]
                 refund.updated_at = datetime.now(UTC)
 
                 state_create = RefundStateCreate(
                     refund_id=refund_id,
-                    status="initiated",
-                    source="user_action",
+                    status=RefundStatus.INITIATED,
+                    source=SourceEnum.USER_ACTION,
                 )
 
                 self._refund_service._update_refund_sync(refund)
@@ -169,14 +170,14 @@ class TaskRefund:
                     existing_refund_id, currency, account_number, bank_id
                 )
 
-                refund.status = "initiated"
+                refund.status = RefundStatus.INITIATED
                 refund.paystack_refund_id = res["data"]["id"]
                 refund.updated_at = datetime.now(UTC)
 
                 state_create = RefundStateCreate(
                     refund_id=refund_id,
-                    status="initiated",
-                    source="user_action",
+                    status=RefundStatus.INITIATED,
+                    source=SourceEnum.USER_ACTION,
                 )
 
                 self._refund_service._update_refund_sync(refund)

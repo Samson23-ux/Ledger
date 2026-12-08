@@ -3,6 +3,7 @@ from uuid import UUID, uuid7
 import sentry_sdk
 import sentry_sdk.logger as sentry_logger
 
+from app.api.models.enum import RefundStatus, SourceEnum, TransactionStatus
 from app.api.models.refunds import Refund
 from app.api.models.user import User
 from app.api.repo.outbox import OutBoxRepository
@@ -83,7 +84,9 @@ class RefundService:
         )
 
         refund_state = RefundStateCreate(
-            refund_id=refund_create.id, status="pending", source="user_action"
+            refund_id=refund_create.id,
+            status=RefundStatus.PENDING,
+            source=SourceEnum.USER_ACTION,
         )
 
         return refund_create, refund_state
@@ -151,7 +154,7 @@ class RefundService:
                 return
 
             transaction = await self._transaction_service._get_transaction(
-                id=id, user_id=user_id, status="success"
+                id=id, user_id=user_id, status=TransactionStatus.SUCCESS
             )
 
             if not transaction:
@@ -163,7 +166,11 @@ class RefundService:
 
             existing_refund = await self._refund_repo.get_refund(transaction.id)
 
-            if not existing_refund or existing_refund and existing_refund.status == "failed":
+            if (
+                not existing_refund
+                or existing_refund
+                and existing_refund.status == RefundStatus.FAILED
+            ):
                 create_refund = True
 
             if create_refund:
@@ -323,7 +330,7 @@ class RefundService:
                 return
 
             refund = await self._refund_repo.get_record(
-                id=id, user_id=user_id, status="needs_attention"
+                id=id, user_id=user_id, status=RefundStatus.NEEDS_ATTENTION
             )
 
             if not refund:

@@ -6,6 +6,7 @@ import sentry_sdk.logger as sentry_logger
 from paystack import exceptions as PaystackException
 
 from app.api.models.authorization_codes import AuthorizationCode
+from app.api.models.enum import ChannelEnum, SourceEnum, TransactionStatus
 from app.api.models.user import User
 from app.api.models.wallets import Wallet
 from app.api.repo.authorization_codes import AuthCodeRepository
@@ -106,8 +107,8 @@ class WalletService:
 
         state_create: TransactionStateCreate = TransactionStateCreate(
             transaction_id=transaction_create.id,
-            status="pending",
-            source="user_action",
+            status=TransactionStatus.PENDING,
+            source=SourceEnum.USER_ACTION,
         )
 
         return transaction_create, state_create
@@ -198,7 +199,7 @@ class WalletService:
                 # (the callback route or a webhook already reached it), the
                 # url has been consumed and Paystack will show a "We could
                 # not start this transaction" page instead of the real result.
-                if transaction.status == "pending" and transaction.authorization_url:
+                if transaction.status == TransactionStatus.PENDING and transaction.authorization_url:
                     return transaction.authorization_url
                 return TransactionResponse.model_validate(transaction)
 
@@ -206,7 +207,7 @@ class WalletService:
 
             initialize = True
 
-            if fund_wallet.channel == "card":
+            if fund_wallet.channel == ChannelEnum.CARD:
                 # check if the wallet has an authorization_code to prevent collection of card details
                 auth_code: (
                     AuthorizationCode | None
@@ -467,17 +468,17 @@ class WalletService:
 
             await self._redis_repo.delete_key(callback_key)
 
-            if transaction.status == "pending":
+            if transaction.status == TransactionStatus.PENDING:
                 # Only move pending -> initiated here. The webhook is the
                 # authoritative source for anything past that (success,
                 # failed, ...) and may well have already landed by the time
                 # the browser redirect gets back to us - never downgrade a
                 # status it already advanced.
-                transaction.status = "initiated"
+                transaction.status = TransactionStatus.INITIATED
                 state_create: TransactionStateCreate = TransactionStateCreate(
                     transaction_id=transaction.id,
-                    status="initiated",
-                    source="user_action",
+                    status=TransactionStatus.INITIATED,
+                    source=SourceEnum.USER_ACTION,
                 )
 
                 await self._transaction_service._update_transaction(transaction)

@@ -36,7 +36,7 @@ class AuthorizationCode(Base):
     exp_year: Mapped[str] = mapped_column(Text)
     channel: Mapped[enum.Enum] = mapped_column(
         Enum(ChannelEnum, values_callable=lambda e: [m.value for m in e]),
-        default="card"
+        default=ChannelEnum.CARD
     )
     card_type: Mapped[str] = mapped_column(Text)
     country_code: Mapped[str] = mapped_column(Text)

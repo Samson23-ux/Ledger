@@ -6,6 +6,7 @@ from celery.exceptions import Reject
 from resend.exceptions import ResendError
 
 from app.api.models.email import Email
+from app.api.models.enum import EmailStatus
 from app.core.config import get_settings
 from app.core.exceptions import MaxRetriesError
 from app.worker import BaseTaskWithFailure, celery_app
@@ -44,7 +45,7 @@ def send_email(
             redis_repo.mark_idempotency_key(key, "1", SETTINGS.IDEMPOTENCY_KEY_TTL)
 
             email: Email = email_service.get_processed_email(email_id)
-            email.status = "delivered"
+            email.status = EmailStatus.DELIVERED
             email.delivered_at = datetime.now(UTC)
             email_service.update_processed_email(email)
     except (

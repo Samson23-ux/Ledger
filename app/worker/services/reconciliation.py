@@ -5,6 +5,7 @@ import sentry_sdk
 import sentry_sdk.logger as sentry_logger
 from sqlalchemy.orm import Session
 
+from app.api.models.enum import RefundStatus, SourceEnum, TransactionStatus
 from app.api.repo.refund_state import RefundStateRepository
 from app.api.repo.refunds import RefundRepository
 from app.api.repo.transaction_state import TransactionStateRepository
@@ -76,7 +77,7 @@ class ReconcileTransaction:
                     # nothing changed on paystack's side since we last saw it
                     continue
 
-                if transaction_status == "success":
+                if transaction_status == TransactionStatus.SUCCESS:
                     payload = {
                         "event": "charge.success",
                         "reference": payload_data["reference"],
@@ -94,7 +95,7 @@ class ReconcileTransaction:
 
                     transaction, state_create = (
                         self._task_webhook._process_success_event(
-                            transaction, payload, "reconciliation"
+                            transaction, payload, SourceEnum.RECONCILIATION
                         )
                     )
 
@@ -107,7 +108,7 @@ class ReconcileTransaction:
                         "Wallet Funded", email_message, user_email
                     )
                 elif (
-                    transaction.status == "reversed"
+                    transaction.status == TransactionStatus.REVERSED
                     or transaction.status == "reversal_pending"
                 ):
                     continue
@@ -119,7 +120,7 @@ class ReconcileTransaction:
                         "authorization", {}
                     ).get("authorization_code")
 
-                    if transaction_status == "rejected":
+                    if transaction_status == TransactionStatus.REJECTED:
                         email_message = rejected_transaction_message(
                             transaction.amount,
                             transaction.currency,
@@ -128,7 +129,7 @@ class ReconcileTransaction:
                         email_payload = self._task_email.create_email(
                             "Transfer Rejected", email_message, user_email
                         )
-                    elif transaction_status == "failed":
+                    elif transaction_status == TransactionStatus.FAILED:
                         email_message = failed_transaction_message(
                             transaction.amount,
                             transaction.currency,
@@ -141,7 +142,7 @@ class ReconcileTransaction:
                     state_create: TransactionStateCreate = TransactionStateCreate(
                         transaction_id=transaction.id,
                         status=transaction_status,
-                        source="reconciliation",
+                        source=SourceEnum.RECONCILIATION,
                     )
 
                 state_updates.append(state_create.model_dump())
@@ -199,9 +200,9 @@ class ReconcileRefund:
                     # nothing changed on paystack's side since we last saw it
                     continue
 
-                if refund_status == "processed":
+                if refund_status == RefundStatus.PROCESSED:
                     refund, state_create = self._task_webhook._refund_processed(
-                        refund.transaction, refund, "reconciliation"
+                        refund.transaction, refund, SourceEnum.RECONCILIATION
                     )
                     self._state_service._create_refund_state_sync(state_create)
 
@@ -220,7 +221,7 @@ class ReconcileRefund:
                     state_create: RefundStateCreate = RefundStateCreate(
                         refund_id=refund.id,
                         status=refund_status,
-                        source="reconciliation",
+                        source=SourceEnum.RECONCILIATION,
                     )
 
                     refunds_updates.append(
@@ -237,7 +238,7 @@ class ReconcileRefund:
                         email_payload = self._task_email.create_email(
                             "Refund Needs Attention", email_message, user_email
                         )
-                    elif refund_status == "failed":
+                    elif refund_status == RefundStatus.FAILED:
                         email_message = refund_failed_message(
                             refund.amount,
                             refund.currency,

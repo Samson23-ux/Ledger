@@ -3,6 +3,7 @@ from uuid import UUID
 
 from sqlalchemy import or_, select, update
 
+from app.api.models.enum import RefundStatus
 from app.api.models.refunds import Refund
 from app.api.repo.base import BaseRepository
 from app.api.schemas.refunds import RefundBase
@@ -29,7 +30,7 @@ class RefundRepository(BaseRepository[RefundBase, Refund]):
             filter_conditions.append(self.model.status == filters["status"])
         if "reconcile" in filters:
             filter_conditions.append(
-                or_(self.model.status == "pending", self.model.status == "initiated")
+                or_(self.model.status == RefundStatus.PENDING, self.model.status == RefundStatus.INITIATED)
             )
 
         return filter_conditions

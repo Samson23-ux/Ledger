@@ -3,6 +3,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 
+from app.api.models.enum import TransactionStatus
 from app.api.models.transactions import PaymentTransaction
 from app.api.repo.base import BaseRepository
 from app.api.schemas.transactions import TransactionBase, TransactionCreate
@@ -37,7 +38,10 @@ class TransactionRepository(BaseRepository[TransactionBase, PaymentTransaction])
             filter_conditions.append(self.model.status == filters["status"])
         if "reconcile" in filters:
             filter_conditions.append(
-                or_(self.model.status == "pending", self.model.status == "initiated")
+                or_(
+                    self.model.status == TransactionStatus.PENDING,
+                    self.model.status == TransactionStatus.INITIATED,
+                )
             )
 
         return filter_conditions

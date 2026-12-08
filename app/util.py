@@ -1,8 +1,9 @@
+from app.api.models.enum import UserType
 from app.api.models.user import User
 
 
 def get_user_email(user: User) -> str:
-    if user.type == "email":
+    if user.type == UserType.EMAIL:
         user_email: str = user.email
     else:
         user_email: str = user.google_email

@@ -42,7 +42,7 @@ class UserSignUp(EmailLogin):
 class OtpInDB(AuthBase):
     otp: str
     user_id: UUID
-    status: OtpStatus = "valid"
+    status: OtpStatus = OtpStatus.VALID
     expires_at: datetime
 
 

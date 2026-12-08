@@ -5,6 +5,7 @@ import sentry_sdk.logger as sentry_logger
 from paystack import exceptions as PaystackException
 from sqlalchemy.orm import Session
 
+from app.api.models.enum import OutBoxEnum
 from app.api.repo.outbox import OutBoxRepository
 from app.api.services.circuit_breaker import CircuitBreaker
 from app.api.services.outbox import OutBoxService
@@ -227,7 +228,9 @@ class OutBoxTask:
     def process_outbox_task(self):
         try:
             email_payload = None
-            outbox_records = self._outbox_service._get_outbox_records(status="pending")
+            outbox_records = self._outbox_service._get_outbox_records(
+                status=OutBoxEnum.PENDING
+            )
 
             for outbox in outbox_records:
                 if outbox.event_type == "charge_authorization":

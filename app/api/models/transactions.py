@@ -21,11 +21,6 @@ from app.api.models.base import Base
 from app.api.models.enum import ChannelEnum, CurrencyEnum, TransactionStatus
 
 
-class ChannelEnum(str, enum.Enum):
-    CARD = "card"
-    BANK_TRANSFER = "bank_transfer"
-
-
 class PaymentTransaction(Base):
     __tablename__ = "payment_transactions"
 

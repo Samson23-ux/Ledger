@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from app.api.models.email import Email
+from app.api.models.enum import EmailStatus
 from app.worker import celery_app
 
 
@@ -44,7 +45,7 @@ class BaseTaskWithFailure(celery_app.Task):
             email_id: UUID = kwargs.get("email_id")
             email: Email = email_service.get_processed_email(email_id)
 
-            email.status = "failed"
+            email.status = EmailStatus.FAILED
             email.failed_at = datetime.now(UTC)
             email_service.update_processed_email(email)
         finally:
