@@ -67,7 +67,7 @@ class ReconcileTransaction:
             for transaction in transactions:
                 user_email = transaction.user.email or transaction.user.google_email
                 paystack_transaction = self._gateway.verify_transaction(
-                    transaction.paystack_reference
+                    transaction.reference
                 )
 
                 payload_data = paystack_transaction["data"]
@@ -102,7 +102,7 @@ class ReconcileTransaction:
                     email_message = successful_transaction_message(
                         transaction.amount,
                         transaction.currency,
-                        transaction.paystack_reference,
+                        transaction.reference,
                     )
                     email_payload = self._task_email.create_email(
                         "Wallet Funded", email_message, user_email
@@ -124,7 +124,7 @@ class ReconcileTransaction:
                         email_message = rejected_transaction_message(
                             transaction.amount,
                             transaction.currency,
-                            transaction.paystack_reference,
+                            transaction.reference,
                         )
                         email_payload = self._task_email.create_email(
                             "Transfer Rejected", email_message, user_email
@@ -133,7 +133,7 @@ class ReconcileTransaction:
                         email_message = failed_transaction_message(
                             transaction.amount,
                             transaction.currency,
-                            transaction.paystack_reference,
+                            transaction.reference,
                         )
                         email_payload = self._task_email.create_email(
                             "Transaction Failed", email_message, user_email
@@ -209,7 +209,7 @@ class ReconcileRefund:
                     email_message = refund_processed_message(
                         refund.amount,
                         refund.currency,
-                        refund.transaction.paystack_reference,
+                        refund.transaction.reference,
                     )
                     email_payload = self._task_email.create_email(
                         "Refund Processed", email_message, user_email
@@ -233,7 +233,7 @@ class ReconcileRefund:
                         email_message = refund_needs_attention_message(
                             refund.amount,
                             refund.currency,
-                            refund.transaction.paystack_reference,
+                            refund.transaction.reference,
                         )
                         email_payload = self._task_email.create_email(
                             "Refund Needs Attention", email_message, user_email
@@ -242,7 +242,7 @@ class ReconcileRefund:
                         email_message = refund_failed_message(
                             refund.amount,
                             refund.currency,
-                            refund.transaction.paystack_reference,
+                            refund.transaction.reference,
                         )
                         email_payload = self._task_email.create_email(
                             "Refund Failed", email_message, user_email

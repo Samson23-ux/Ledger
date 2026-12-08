@@ -446,7 +446,7 @@ class WalletService:
             await self._uow_wallet_callback(uow)
 
             transaction = await self._transaction_service._get_transaction(
-                paystack_reference=reference
+                reference=reference
             )
 
             if not transaction:

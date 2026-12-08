@@ -150,7 +150,7 @@ class TaskWebhook:
     def transaction_success_event(self, payload: dict):
         try:
             transaction = self._transaction_service._get_transaction_sync(
-                paystack_reference=payload.get("reference")
+                reference=payload.get("reference")
             )
 
             if transaction and not transaction.wallet_credited:
@@ -166,7 +166,7 @@ class TaskWebhook:
                 email_message = successful_transaction_message(
                     transaction.amount,
                     transaction.currency,
-                    transaction.paystack_reference,
+                    transaction.reference,
                 )
 
                 user_email = transaction.user.email or transaction.user.google_email
@@ -196,7 +196,7 @@ class TaskWebhook:
 
             if received_transaction:
                 transaction = self._transaction_service._get_transaction_sync(
-                    paystack_reference=received_transaction["data"]["reference"]
+                    reference=received_transaction["data"]["reference"]
                 )
 
                 if transaction:
@@ -217,7 +217,7 @@ class TaskWebhook:
                     email_message = rejected_transaction_message(
                         transaction.amount,
                         transaction.currency,
-                        transaction.paystack_reference,
+                        transaction.reference,
                     )
 
                     user_email = transaction.user.email or transaction.user.google_email
@@ -242,7 +242,7 @@ class TaskWebhook:
     def refund_processing_event(self, payload: dict):
         try:
             transaction = self._transaction_service._get_transaction_sync(
-                paystack_reference=payload.get("reference")
+                reference=payload.get("reference")
             )
 
             if transaction:
@@ -279,7 +279,7 @@ class TaskWebhook:
     def refund_needs_attention_event(self, payload: dict):
         try:
             transaction = self._transaction_service._get_transaction_sync(
-                paystack_reference=payload.get("reference")
+                reference=payload.get("reference")
             )
 
             if transaction:
@@ -301,7 +301,7 @@ class TaskWebhook:
                     self._refund_state_service._create_refund_state_sync(state_create)
 
                     email_message = refund_needs_attention_message(
-                        refund.amount, refund.currency, transaction.paystack_reference
+                        refund.amount, refund.currency, transaction.reference
                     )
 
                     user_email = refund.user.email or refund.user.google_email
@@ -356,7 +356,7 @@ class TaskWebhook:
     def refund_processed_event(self, payload: dict):
         try:
             transaction = self._transaction_service._get_transaction_sync(
-                paystack_reference=payload.get("reference")
+                reference=payload.get("reference")
             )
 
             if transaction:
@@ -371,7 +371,7 @@ class TaskWebhook:
                     self._refund_state_service._create_refund_state_sync(state_create)
 
                     email_message = refund_processed_message(
-                        refund.amount, refund.currency, transaction.paystack_reference
+                        refund.amount, refund.currency, transaction.reference
                     )
 
                     user_email = refund.user.email or refund.user.google_email
@@ -396,7 +396,7 @@ class TaskWebhook:
     def refund_failed_event(self, payload: dict):
         try:
             transaction = self._transaction_service._get_transaction_sync(
-                paystack_reference=payload.get("reference")
+                reference=payload.get("reference")
             )
 
             if transaction:
@@ -418,7 +418,7 @@ class TaskWebhook:
                     self._refund_state_service._create_refund_state_sync(state_create)
 
                     email_message = refund_failed_message(
-                        refund.amount, refund.currency, transaction.paystack_reference
+                        refund.amount, refund.currency, transaction.reference
                     )
 
                     user_email = refund.user.email or refund.user.google_email

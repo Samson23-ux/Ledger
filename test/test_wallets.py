@@ -70,7 +70,7 @@ async def wallet_credit(
             idempotency_key=str(uuid4()),
             user_id=wallet.user_id,
             wallet_id=wallet.id,
-            paystack_reference=str(uuid4()),
+            reference=str(uuid4()),
             amount=Decimal("500.00"),
             channel=ChannelEnum.CARD,
             status=TransactionStatus.SUCCESS,
@@ -103,7 +103,7 @@ async def pending_transaction(
             idempotency_key=str(uuid4()),
             user_id=wallet.user_id,
             wallet_id=wallet.id,
-            paystack_reference=str(uuid4()),
+            reference=str(uuid4()),
             amount=Decimal("1000.00"),
             channel=ChannelEnum.CARD,
             status=TransactionStatus.PENDING,
@@ -309,7 +309,7 @@ class TestWalletFundCallback:
 
         assert res.status_code == 200
         assert json_res["data"]["status"] == "initiated"
-        assert json_res["data"]["paystack_reference"] == response["data"]["reference"]
+        assert json_res["data"]["reference"] == response["data"]["reference"]
 
     @pytest.mark.asyncio
     async def test_wallet_fund_callback_transaction_not_found(
@@ -334,7 +334,7 @@ class TestWalletFundCallback:
 
         res: httpx.Response = await async_client.get(
             "/wallets/fund/callback",
-            params={"reference": pending_transaction.paystack_reference},
+            params={"reference": pending_transaction.reference},
             headers={"env": "test"},
         )
 

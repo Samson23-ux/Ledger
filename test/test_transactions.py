@@ -49,7 +49,7 @@ async def transaction(
             idempotency_key=str(uuid4()),
             user_id=wallet.user_id,
             wallet_id=wallet.id,
-            paystack_reference=str(uuid4()),
+            reference=str(uuid4()),
             amount=Decimal("500.00"),
             channel=ChannelEnum.CARD,
             status=TransactionStatus.SUCCESS,

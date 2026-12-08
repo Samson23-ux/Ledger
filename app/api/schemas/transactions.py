@@ -14,7 +14,7 @@ class TransactionBase(BaseModel):
     idempotency_key: str
     user_id: UUID
     wallet_id: UUID
-    paystack_reference: str | None = None
+    reference: str | None = None
     amount: Decimal
     channel: ChannelEnum
     created_at: datetime
@@ -44,7 +44,7 @@ class TransactionResponse(BaseModel):
     idempotency_key: str
     user_id: UUID
     wallet_id: UUID
-    paystack_reference: str | None = None
+    reference: str | None = None
     amount: Decimal = Field(max_digits=10, decimal_places=2)
     channel: ChannelEnum
     status: TransactionStatus

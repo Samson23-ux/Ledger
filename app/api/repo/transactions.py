@@ -25,15 +25,15 @@ class TransactionRepository(BaseRepository[TransactionBase, PaymentTransaction])
         if "wallet_id" in filters:
             filter_conditions.append(self.model.wallet_id == filters["wallet_id"])
         if "wallet_credited" in filters:
-            filter_conditions.append(self.model.wallet_credited.is_(filters["wallet_credited"]))
-        if "idempotency_key" in filters:
             filter_conditions.append(
-                self.model.idempotency_key == filters["idempotency_key"]
+                self.model.wallet_credited.is_(filters["wallet_credited"])
             )
         if "paystack_reference" in filters:
             filter_conditions.append(
                 self.model.paystack_reference == filters["paystack_reference"]
             )
+        if "reference" in filters:
+            filter_conditions.append(self.model.reference == filters["reference"])
         if "status" in filters:
             filter_conditions.append(self.model.status == filters["status"])
         if "reconcile" in filters:
@@ -49,7 +49,7 @@ class TransactionRepository(BaseRepository[TransactionBase, PaymentTransaction])
     def _get_sort_fields(self, sort):
         sortable_fields = {
             "created_at": self.model.created_at,
-            "updated_at": self.model.updated_at
+            "updated_at": self.model.updated_at,
         }
 
         return [sortable_fields.get(sort, self.model.created_at)]

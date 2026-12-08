@@ -33,7 +33,7 @@ def unique_initialize_transaction_res() -> dict:
     """Real-commit tests (real_commit_client) persist for real, unlike the
     rollback-isolated ones - reusing test_wallets.py's fixed reference
     across more than one of them collides on payment_transactions'
-    paystack_reference unique constraint. Each caller needs its own."""
+    reference unique constraint. Each caller needs its own."""
     reference = str(uuid4())
     return {
         "status": True,
@@ -279,7 +279,7 @@ class TestDuplicateWebhookDoesNotDoubleCredit:
                 idempotency_key=str(uuid4()),
                 user_id=user.id,
                 wallet_id=wallet.id,
-                paystack_reference=reference,
+                reference=reference,
                 amount=Decimal("500.00"),
                 channel=ChannelEnum.BANK_TRANSFER,
                 status=TransactionStatus.PENDING,
@@ -348,7 +348,7 @@ class TestBankTransferRejectedDoesNotCreditWallet:
                 idempotency_key=str(uuid4()),
                 user_id=user.id,
                 wallet_id=wallet.id,
-                paystack_reference=reference,
+                reference=reference,
                 amount=Decimal("500.00"),
                 channel=ChannelEnum.BANK_TRANSFER,
                 status=TransactionStatus.PENDING,

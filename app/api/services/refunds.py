@@ -189,7 +189,7 @@ class RefundService:
                 out_box_id: UUID = uuid7()
                 outbox_create = await self._get_outbox_payload(
                     out_box_id,
-                    transaction.paystack_reference,
+                    transaction.reference,
                     refund_create.id,
                     customer_note,
                     refund_create.merchant_note,
