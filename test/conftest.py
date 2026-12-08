@@ -2,11 +2,13 @@ from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid7
 
+import httpx
+import pytest
 import pytest_asyncio
 from asgi_lifespan import LifespanManager
 from httpx import ASGITransport, AsyncClient, Response
 from redis.asyncio import Redis
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import (
     AsyncConnection,
     AsyncEngine,
@@ -20,6 +22,8 @@ from sqlalchemy.pool import NullPool
 from app.api import models  # noqa: F401
 from app.api.models.base import Base
 from app.api.models.otp import Otp
+from app.api.models.user import User
+from app.api.models.wallets import Wallet
 from app.api.repo.redis import RedisRepository
 from app.api.services.auth import AuthService
 from app.api.services.otp import OtpService
@@ -219,3 +223,26 @@ async def login(async_client: AsyncClient, verify_user: Response):
     )
 
     return res
+
+
+@pytest.fixture
+def paystack():
+    paystack_path = "app.api.services.payment_gateway.paystack"
+    with patch(paystack_path) as paystack_mock:
+        yield paystack_mock
+
+
+@pytest_asyncio.fixture
+async def wallet(
+    session_maker: async_sessionmaker[AsyncSession], login: httpx.Response
+) -> Wallet:
+    async with session_maker() as session:
+        user_res = await session.execute(
+            select(User).where(User.email == "user@example.com")
+        )
+        user: User = user_res.scalar_one()
+
+        wallet_res = await session.execute(
+            select(Wallet).where(Wallet.user_id == user.id)
+        )
+        return wallet_res.scalar_one()

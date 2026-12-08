@@ -5,7 +5,6 @@ from uuid import uuid4, uuid7
 import httpx
 import pytest
 import pytest_asyncio
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.api.models.enum import (
@@ -19,24 +18,7 @@ from app.api.models.refund_state_events import RefundStateEvent
 from app.api.models.refunds import Refund
 from app.api.models.transaction_state_events import TransactionStateEvent
 from app.api.models.transactions import PaymentTransaction
-from app.api.models.user import User
 from app.api.models.wallets import Wallet
-
-
-@pytest_asyncio.fixture
-async def wallet(
-    session_maker: async_sessionmaker[AsyncSession], login: httpx.Response
-) -> Wallet:
-    async with session_maker() as session:
-        user_res = await session.execute(
-            select(User).where(User.email == "user@example.com")
-        )
-        user: User = user_res.scalar_one()
-
-        wallet_res = await session.execute(
-            select(Wallet).where(Wallet.user_id == user.id)
-        )
-        return wallet_res.scalar_one()
 
 
 @pytest_asyncio.fixture

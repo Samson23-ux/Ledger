@@ -1,4 +1,4 @@
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 from uuid import uuid4
 
 import httpx
@@ -13,13 +13,19 @@ SETTINGS = get_settings()
 
 
 def transaction_arguments():
-    return {"email": "user@example.com", "amount": 500000, "currency": "NGN"}
+    return {
+        "email": "user@example.com",
+        "amount": 500000,
+        "currency": "NGN",
+        "reference": str(uuid4()),
+    }
 
 
 def refund_arguments():
     return {
         "amount": 500000,
         "currency": "NGN",
+        "transaction_reference": str(uuid4()),
         "reference": str(uuid4()),
         "customer_note": "Request a refund for last transaction",
         "merchant_note": "Process user request fro transaction_id 5",
@@ -214,13 +220,6 @@ def mock_paystack_response(data: dict) -> MagicMock:
     response = MagicMock()
     response.to_dict.return_value = data
     return response
-
-
-@pytest.fixture
-def paystack():
-    paystack_path = "app.api.services.payment_gateway.paystack"
-    with patch(paystack_path) as paystack_mock:
-        yield paystack_mock
 
 
 def mock_client():

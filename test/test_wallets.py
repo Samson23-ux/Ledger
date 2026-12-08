@@ -1,18 +1,16 @@
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 from uuid import uuid4, uuid7
 
 import httpx
 import pytest
 import pytest_asyncio
 from redis.asyncio import Redis
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.api.models.enum import ChannelEnum, TransactionStatus
 from app.api.models.transactions import PaymentTransaction
-from app.api.models.user import User
 from app.api.models.wallet_credits import WalletCredit
 from app.api.models.wallets import Wallet
 
@@ -35,29 +33,6 @@ def mock_paystack_response(data: dict) -> MagicMock:
     response = MagicMock()
     response.to_dict.return_value = data
     return response
-
-
-@pytest.fixture
-def paystack():
-    paystack_path = "app.api.services.payment_gateway.paystack"
-    with patch(paystack_path) as paystack_mock:
-        yield paystack_mock
-
-
-@pytest_asyncio.fixture
-async def wallet(
-    session_maker: async_sessionmaker[AsyncSession], login: httpx.Response
-) -> Wallet:
-    async with session_maker() as session:
-        user_res = await session.execute(
-            select(User).where(User.email == "user@example.com")
-        )
-        user: User = user_res.scalar_one()
-
-        wallet_res = await session.execute(
-            select(Wallet).where(Wallet.user_id == user.id)
-        )
-        return wallet_res.scalar_one()
 
 
 @pytest_asyncio.fixture
@@ -299,9 +274,13 @@ class TestWalletFundCallback:
         )
         assert fund_res.status_code == 302
 
+        # we generate the reference ourselves and hand it to paystack, which
+        # sends it back on the callback redirect
+        reference: str = paystack.Transaction.initialize.call_args.kwargs["reference"]
+
         res: httpx.Response = await async_client.get(
             "/wallets/fund/callback",
-            params={"reference": response["data"]["reference"]},
+            params={"reference": reference},
             headers={"env": "test"},
         )
 
@@ -309,7 +288,7 @@ class TestWalletFundCallback:
 
         assert res.status_code == 200
         assert json_res["data"]["status"] == "initiated"
-        assert json_res["data"]["reference"] == response["data"]["reference"]
+        assert json_res["data"]["reference"] == reference
 
     @pytest.mark.asyncio
     async def test_wallet_fund_callback_transaction_not_found(
