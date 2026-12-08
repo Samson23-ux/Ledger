@@ -82,10 +82,18 @@ class TaskTransaction:
                 sentry_logger.info(
                     "Transaction charged successfully", extra={"task_id": self.task_id}
                 )
-        except ApiException as exc:
-            if exc.status == 409:
-                self._out_box_service.mark_processed_sync(out_box_id)
         except Exception as exc:
+            # ServiceException etc. subclass ApiException, so only a 409
+            # (reference already used - an earlier attempt reached Paystack)
+            # is safe to close out; everything else must still propagate
+            if isinstance(exc, ApiException) and exc.status == 409:
+                self._out_box_service.mark_processed_sync(out_box_id)
+                sentry_logger.info(
+                    "Charge already exists on Paystack, closing outbox row",
+                    extra={"task_id": self.task_id, "reference": reference},
+                )
+                return
+
             sentry_sdk.capture_exception(exc)
             sentry_logger.error(
                 "Error occured while charging authorization in task",
@@ -154,10 +162,15 @@ class TaskRefund:
                     "Refund requested charged successfully",
                     extra={"task_id": self.task_id},
                 )
-        except ApiException as exc:
-            if exc.status == 409:
-                self._out_box_service.mark_processed_sync(out_box_id)
         except Exception as exc:
+            if isinstance(exc, ApiException) and exc.status == 409:
+                self._out_box_service.mark_processed_sync(out_box_id)
+                sentry_logger.info(
+                    "Refund already exists on Paystack, closing outbox row",
+                    extra={"task_id": self.task_id, "reference": reference},
+                )
+                return
+
             sentry_sdk.capture_exception(exc)
             sentry_logger.error(
                 "Error occured while requesting for refund in task",
