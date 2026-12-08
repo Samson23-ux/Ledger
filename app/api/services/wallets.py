@@ -251,7 +251,7 @@ class WalletService:
                     reference=str(reference)
                 )
 
-                transaction.reference = reference
+                transaction.reference = str(reference)
                 transaction.authorization_url = initialization["data"][
                     "authorization_url"
                 ]
@@ -266,7 +266,7 @@ class WalletService:
             else:
                 out_box_id: UUID = uuid7()
 
-                transaction.reference = reference
+                transaction.reference = str(reference)
                 transaction.authorization_code = auth_code.code
 
                 await self._transaction_service._update_transaction(transaction)
