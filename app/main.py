@@ -68,3 +68,8 @@ async def home():
         "message": "Welcome to Ledger",
     }
     return message
+
+
+@app.api_route("/health", methods=["GET", "HEAD"])
+async def health():
+    return {"status": "ok"}
