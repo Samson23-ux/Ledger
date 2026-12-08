@@ -6,7 +6,7 @@ from app.api.repo.redis import RedisRepository
 from app.api.services.email import EmailService
 from app.api.services.otp import OtpService
 from app.core.config import get_settings
-from app.worker import get_db_session, get_redis_client
+from app.worker.db import get_db_session, get_redis_client
 
 SETTINGS = get_settings()
 
